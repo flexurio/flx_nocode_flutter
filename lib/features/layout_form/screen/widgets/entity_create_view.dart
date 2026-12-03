@@ -103,7 +103,6 @@ class CreateForm extends StatelessWidget {
             orElse: () {},
           );
 
-
           final isPopup = popup || layoutForm.popup;
           final resolvedPopupWidth = isPopup
               ? PopupSizeResolver.resolve(
@@ -121,7 +120,8 @@ class CreateForm extends StatelessWidget {
                     width: resolvedPopupWidth,
                     title: controller.title,
                     icon: layoutForm.isHome ? Icons.home : Icons.edit_note,
-                    actions: (showSubmitButton ?? layoutForm.showSubmitButton) ? [
+                    actions: (showSubmitButton ?? layoutForm.showSubmitButton)
+                        ? [
                             Button.action(
                               permission: null,
                               isSecondary: true,
@@ -141,7 +141,8 @@ class CreateForm extends StatelessWidget {
                       form: _buildFormContent(controller),
                       submitButton:
                           _buildButtonSubmit(context, controller, entityCtrl),
-                      showSubmitButton: showSubmitButton ?? layoutForm.showSubmitButton,
+                      showSubmitButton:
+                          showSubmitButton ?? layoutForm.showSubmitButton,
                     )
                   : EntityCreatePanelLayout(
                       embedded: embedded,
@@ -150,7 +151,8 @@ class CreateForm extends StatelessWidget {
                       form: _buildFormContent(controller),
                       submitButton:
                           _buildButtonSubmit(context, controller, entityCtrl),
-                      showSubmitButton: showSubmitButton ?? layoutForm.showSubmitButton,
+                      showSubmitButton:
+                          showSubmitButton ?? layoutForm.showSubmitButton,
                       coreEntity: coreEntity,
                       title: controller.title,
                       action: layoutForm.isHome
@@ -162,6 +164,14 @@ class CreateForm extends StatelessWidget {
         });
       },
     );
+  }
+
+  Future<void> _refreshAfterChildSuccess(CreatePageController controller) async {
+    await controller.reloadData();
+    // Read-only detail pages must also notify the list that opened them.
+    if (!(showSubmitButton ?? layoutForm.showSubmitButton)) {
+      await onSuccess(Map<String, dynamic>.from(controller.initialData));
+    }
   }
 
   Widget _buildFormContent(CreatePageController controller) {
@@ -183,6 +193,9 @@ class CreateForm extends StatelessWidget {
                   initialData: {
                     ...controller.initialData,
                     'rootLayoutFormId': layoutForm.id,
+                    '_on_success_callback': () {
+                      _refreshAfterChildSuccess(controller);
+                    },
                   },
                 ),
               );
@@ -200,6 +213,9 @@ class CreateForm extends StatelessWidget {
           initialData: {
             ...controller.initialData,
             'rootLayoutFormId': layoutForm.id,
+            '_on_success_callback': () {
+              _refreshAfterChildSuccess(controller);
+            },
           },
         ));
   }
