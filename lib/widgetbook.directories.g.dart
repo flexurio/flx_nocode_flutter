@@ -12,6 +12,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:flx_nocode_flutter/core/access/access_control.widgetbook.dart'
     as _flx_nocode_flutter_core_access_access_control_widgetbook;
+import 'package:flx_nocode_flutter/core/network/models/http_data_array_body.widgetbook.dart'
+    as _flx_nocode_flutter_core_network_models_http_data_array_body_widgetbook;
 import 'package:flx_nocode_flutter/features/component/screen/widgets/component_chart.widgetbook.dart'
     as _flx_nocode_flutter_features_component_screen_widgets_component_chart_widgetbook;
 import 'package:flx_nocode_flutter/features/component/screen/widgets/component_dropdown.widgetbook.dart'
@@ -575,6 +577,22 @@ final directories = <_widgetbook.WidgetbookNode>[
           )
         ],
       ),
+    ],
+  ),
+  _widgetbook.WidgetbookCategory(
+    name: 'Network',
+    children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'HttpDataArrayBodyShowcase',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Array Request Body (Create Journal)',
+            builder:
+                _flx_nocode_flutter_core_network_models_http_data_array_body_widgetbook
+                    .httpDataArrayBodyUseCase,
+          )
+        ],
+      )
     ],
   ),
   _widgetbook.WidgetbookCategory(

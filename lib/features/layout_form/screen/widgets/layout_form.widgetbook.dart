@@ -257,7 +257,7 @@ Widget interactiveTableFormUseCase(BuildContext context) {
   final form = LayoutForm.fromMap(map);
   // Mock Dio for the workflow submission
   final mockDio = MockDio();
-  when(() => mockDio.post<Map<String, dynamic>>(
+  when(() => mockDio.post<dynamic>(
         any(),
         data: any(named: 'data'),
         queryParameters: any(named: 'queryParameters'),

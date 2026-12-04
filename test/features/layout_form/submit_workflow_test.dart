@@ -66,7 +66,7 @@ void main() {
       expect(action.http.method, 'POST');
       expect(action.http.url, 'https://api.example.com');
       expect(action.http.headers['Authorization'], 'Bearer 123');
-      expect(action.http.body['id'], 1);
+      expect(action.http.bodyAsMap['id'], 1);
       expect(action.http.useFormData, isTrue);
       expect(action.http.mockEnabled, isTrue);
       expect((action.http.mockData as Map)['status'], 'ok');

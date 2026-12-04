@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flx_nocode_flutter/core/utils/js/string_js_interpolation.dart';
 import 'package:flx_nocode_flutter/features/layout_form/models/layout_form.dart';
@@ -54,10 +56,68 @@ class HttpData extends HiveObject {
 
   /// JSON request body, can contain template variables such as `${id}`.
   ///
-  /// - For `GET` / non-body methods, this will be converted to query parameters.
+  /// Supports JSON Object (`Map<String, dynamic>`), JSON Array (`List<dynamic>`),
+  /// a template expression string (e.g. `"{{ vars.items }}"`), or `null`.
+  ///
+  /// - For `GET` / non-body methods, a `Map` body will be converted to query parameters.
   /// - For `POST`, `PUT`, `PATCH`, this will be sent as body
-  ///   (either JSON or `FormData`, depending on [useFormData]).
-  final Map<String, dynamic> body;
+  ///   (either JSON or `FormData` when `body` is a `Map`, depending on [useFormData]).
+  final Object? body;
+
+  /// Whether [body] contains a non-empty payload.
+  bool get hasBody {
+    final current = body;
+    if (current == null) return false;
+    if (current is Map) return current.isNotEmpty;
+    if (current is List) return current.isNotEmpty;
+    if (current is String) return current.trim().isNotEmpty;
+    return true;
+  }
+
+  /// Safe `Map<String, dynamic>` view of [body] for legacy callers/editors.
+  /// Returns an empty map when [body] is not a `Map`.
+  Map<String, dynamic> get bodyAsMap {
+    final current = body;
+    if (current is Map<String, dynamic>) return current;
+    if (current is Map) return _normalizeMap(current);
+    return const <String, dynamic>{};
+  }
+
+  /// Safe `List<dynamic>` view of [body].
+  /// Returns an empty list when [body] is not a `List`.
+  List<dynamic> get bodyAsList {
+    final current = body;
+    if (current is List) return _normalizeList(current);
+    return const <dynamic>[];
+  }
+
+  static Map<String, dynamic> _normalizeMap(Map<dynamic, dynamic> raw) {
+    return raw.map<String, dynamic>(
+      (key, value) => MapEntry(key.toString(), _normalizeNested(value)),
+    );
+  }
+
+  static List<dynamic> _normalizeList(List<dynamic> raw) {
+    return raw.map<dynamic>(_normalizeNested).toList();
+  }
+
+  static dynamic _normalizeNested(dynamic value) {
+    if (value is Map) return _normalizeMap(value);
+    if (value is List) return _normalizeList(value);
+    return value;
+  }
+
+  /// Normalizes a raw JSON `body` value into a `Map<String, dynamic>`,
+  /// `List<dynamic>`, or template `String`.
+  static Object? normalizeBody(Object? raw) {
+    if (raw == null) return const <String, dynamic>{};
+    if (raw is Map) return _normalizeMap(raw);
+    if (raw is List) return _normalizeList(raw);
+    if (raw is String) return raw;
+    throw FormatException(
+      'HttpData.body must be a JSON object, JSON array, or template string, got ${raw.runtimeType}.',
+    );
+  }
 
   /// Whether to send [body] as Dio [FormData] (`multipart/form-data`).
   ///
@@ -100,7 +160,7 @@ class HttpData extends HiveObject {
     String? method,
     String? url,
     Map<String, String>? headers,
-    Map<String, dynamic>? body,
+    Object? body,
     bool? useFormData,
     bool? mockEnabled,
     Object? mockData,
@@ -135,7 +195,7 @@ class HttpData extends HiveObject {
       method: json['method'],
       url: json['url'],
       headers: Map<String, String>.from(json['headers'] ?? const {}),
-      body: Map<String, dynamic>.from(json['body'] ?? const {}),
+      body: normalizeBody(json['body']),
       useFormData: json['use_form_data'] ?? false,
       mockEnabled: json['mock_enabled'] ?? false,
       mockData: json['mock_data'],
@@ -204,23 +264,19 @@ extension HttpDataExtension on HttpData {
   /// Build HttpRequestConfig dari HttpData untuk banyak data (List).
   HttpRequestConfig toRequestConfigMultiple(List<Map<String, dynamic>> data) {
     final merged = _mergeData(data);
+    final scope = <String, dynamic>{
+      ...merged,
+      if (!merged.containsKey('selected')) 'selected': data,
+    };
     String processedUrl =
-        url.replaceStringWithValuesMultiple(data).interpolateJavascript(merged);
+        url.replaceStringWithValuesMultiple(data).interpolateJavascript(scope);
 
-    final interpolatedBody = body.map((key, value) {
-      if (value is String) {
-        final processed = value
-            .replaceStringWithValuesMultiple(data)
-            .interpolateJavascript(merged);
-        return MapEntry(key, processed);
-      }
-      return MapEntry(key, value);
-    });
+    final interpolatedBody = _interpolateBodyMultiple(data, scope);
 
     final interpolatedHeaders = headers.map((key, value) {
       final processed = value
           .replaceStringWithValuesMultiple(data)
-          .interpolateJavascript(merged);
+          .interpolateJavascript(scope);
       return MapEntry(key, processed);
     });
 
@@ -278,15 +334,74 @@ extension HttpDataExtension on HttpData {
     return interpolated;
   }
 
-  Map<String, dynamic> _interpolateBody(JsonMap data) {
-    return body.map((key, value) {
-      if (value is String) {
-        final processed =
-            value.renderWithData(data).interpolateJavascript(data);
-        return MapEntry(key, processed);
+  static final RegExp _singleTemplateReg =
+      RegExp(r'^\s*\{\{\s*((?:(?!\}\}).)*)\s*\}\}\s*$', dotAll: true);
+
+  Object? _interpolateBody(JsonMap data) {
+    return _interpolateBodyValue(
+      body,
+      interpolateLeaf: (s) => s.renderWithData(data).interpolateJavascript(data),
+      evalTopLevelString: (expr) => '[[ $expr ]]'.interpolateJavascript(data),
+    );
+  }
+
+  Object? _interpolateBodyMultiple(
+    List<Map<String, dynamic>> data,
+    Map<String, dynamic> scope,
+  ) {
+    return _interpolateBodyValue(
+      body,
+      interpolateLeaf: (s) =>
+          s.replaceStringWithValuesMultiple(data).interpolateJavascript(scope),
+      evalTopLevelString: (expr) => '[[ $expr ]]'.interpolateJavascript(scope),
+    );
+  }
+
+  Object? _interpolateBodyValue(
+    Object? raw, {
+    required String Function(String) interpolateLeaf,
+    required String Function(String) evalTopLevelString,
+  }) {
+    if (raw == null) return null;
+    if (raw is String) {
+      final match = _singleTemplateReg.firstMatch(raw);
+      if (match != null) {
+        final expr = match.group(1)?.trim() ?? '';
+        if (expr.isNotEmpty) {
+          final jsonStr = evalTopLevelString(expr).trim();
+          if (jsonStr == 'null' || jsonStr == 'undefined') return null;
+          try {
+            final decoded = jsonDecode(jsonStr);
+            return HttpData.normalizeBody(decoded);
+          } catch (_) {
+            // Fall through to standard string interpolation.
+          }
+        }
       }
-      return MapEntry(key, value);
-    });
+      return interpolateLeaf(raw);
+    }
+    return _interpolateNode(raw, interpolateLeaf);
+  }
+
+  dynamic _interpolateNode(
+    dynamic node,
+    String Function(String) interpolateLeaf,
+  ) {
+    if (node is Map) {
+      return node.map<String, dynamic>(
+        (key, value) => MapEntry(
+          key.toString(),
+          _interpolateNode(value, interpolateLeaf),
+        ),
+      );
+    }
+    if (node is List) {
+      return node.map<dynamic>((e) => _interpolateNode(e, interpolateLeaf)).toList();
+    }
+    if (node is String) {
+      return interpolateLeaf(node);
+    }
+    return node;
   }
 
   /// Eksekusi tanpa parameter.

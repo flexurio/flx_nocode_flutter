@@ -84,14 +84,14 @@ void main() {
       // Check first request
       final HttpData firstReq = capturedRequests[0] as HttpData;
       expect(firstReq.method, "POST");
-      expect(firstReq.body["product_name"], "Apple");
-      expect(firstReq.body["quantity"], 10);
+      expect(firstReq.bodyAsMap["product_name"], "Apple");
+      expect(firstReq.bodyAsMap["quantity"], 10);
 
       // Check second request
       final HttpData secondReq = capturedRequests[1] as HttpData;
       expect(secondReq.method, "POST");
-      expect(secondReq.body["product_name"], "Banana");
-      expect(secondReq.body["quantity"], 5);
+      expect(secondReq.bodyAsMap["product_name"], "Banana");
+      expect(secondReq.bodyAsMap["quantity"], 5);
     });
 
     test('Loop action should auto-decode JSON string array items', () async {
@@ -146,12 +146,12 @@ void main() {
       expect(capturedRequests.length, 2);
 
       final HttpData firstReq = capturedRequests[0] as HttpData;
-      expect(firstReq.body["product_name"], "Orange");
-      expect(firstReq.body["quantity"], 8);
+      expect(firstReq.bodyAsMap["product_name"], "Orange");
+      expect(firstReq.bodyAsMap["quantity"], 8);
 
       final HttpData secondReq = capturedRequests[1] as HttpData;
-      expect(secondReq.body["product_name"], "Mango");
-      expect(secondReq.body["quantity"], 12);
+      expect(secondReq.bodyAsMap["product_name"], "Mango");
+      expect(secondReq.bodyAsMap["quantity"], 12);
     });
 
     test('Loop action should safely skip when items resolves to empty string', () async {
@@ -257,11 +257,11 @@ void main() {
       expect(capturedRequests.length, 1);
       final HttpData req = capturedRequests[0] as HttpData;
       print('Captured body: ${req.body}');
-      expect(req.body["realization_customer_id"], "23060014");
-      expect(req.body["real_home_base_id"], "53");
-      expect(req.body["real_destination_id"], "78");
-      expect(req.body["real_transportation_types_id"], "MBLDNS");
-      expect(req.body["realization_value"], "2000000");
+      expect(req.bodyAsMap["realization_customer_id"], "23060014");
+      expect(req.bodyAsMap["real_home_base_id"], "53");
+      expect(req.bodyAsMap["real_destination_id"], "78");
+      expect(req.bodyAsMap["real_transportation_types_id"], "MBLDNS");
+      expect(req.bodyAsMap["realization_value"], "2000000");
     });
 
     test('Realization loop should make 0 POST requests when realization_list is empty', () async {
@@ -383,9 +383,9 @@ void main() {
           verify(() => mockHttpExecutor.execute(captureAny())).captured;
       expect(capturedRequests.length, 1);
       final HttpData req = capturedRequests[0] as HttpData;
-      expect(req.body["realization_customer_id"], "23060014");
-      expect(req.body["transaction_detail_sub_id"], "160");
-      expect(req.body["lbb_expense_transaction_detail_id"], "160");
+      expect(req.bodyAsMap["realization_customer_id"], "23060014");
+      expect(req.bodyAsMap["transaction_detail_sub_id"], "160");
+      expect(req.bodyAsMap["lbb_expense_transaction_detail_id"], "160");
     });
   });
 }

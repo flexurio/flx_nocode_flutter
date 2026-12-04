@@ -57,14 +57,26 @@ class HttpAction implements WorkflowAction {
         }
 
         final resolvedBody = Template.resolve(http.body, ctx);
-        if (resolvedBody is! Map) {
+        if (resolvedBody != null &&
+            resolvedBody is! Map &&
+            resolvedBody is! List) {
           throw const WorkflowExecutionException(
-            'HTTP body must resolve to an object.',
+            'HTTP body must resolve to a JSON object or array.',
+          );
+        }
+
+        final Object? normalizedBody = resolvedBody == null
+            ? null
+            : HttpData.normalizeBody(resolvedBody);
+
+        if (http.useFormData && normalizedBody is List) {
+          throw const WorkflowExecutionException(
+            'use_form_data cannot be enabled when HTTP body is a JSON array.',
           );
         }
 
         if (EntityController.enableLog) {
-          debugPrint('    [HttpAction] Resolved Body: $resolvedBody');
+          debugPrint('    [HttpAction] Resolved Body: $normalizedBody');
         }
 
         final headersMap = resolvedHeaders.map<String, String>(
@@ -86,19 +98,18 @@ class HttpAction implements WorkflowAction {
                   http.method.toUpperCase(),
           url: Template.resolve(http.url, ctx)?.toString() ?? http.url,
           headers: headersMap,
-          body: resolvedBody.map<String, dynamic>(
-            (k, v) => MapEntry(k.toString(), v),
-          ),
+          body: normalizedBody,
           useFormData: http.useFormData,
           mockEnabled: http.mockEnabled,
           mockData: Template.resolve(http.mockData, ctx),
+          errorMessagePath: http.errorMessagePath,
         );
 
         ui.log('Executing "$actionLabel":');
         ui.log('  > Method: ${resolved.method}');
         ui.log('  > URL: ${resolved.url}');
         // Only log body if not empty
-        if (resolved.body.isNotEmpty) {
+        if (resolved.hasBody) {
           ui.log('  > Body: ${resolved.body}');
         }
 
