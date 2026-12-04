@@ -67,8 +67,8 @@ void main() {
         httpExecutor: _MockHttpExecutor((req) {
           expect(req.url, 'https://api.example.com/orders/123');
           expect(req.headers['Authorization'], 'Bearer test_token');
-          expect(req.body['product'], 'PROD-A');
-          expect(req.body['qty'], 2);
+          expect(req.bodyAsMap['product'], 'PROD-A');
+          expect(req.bodyAsMap['qty'], 2);
           return HttpResult(status: 201, data: {'id': 999});
         }),
       );
@@ -102,8 +102,8 @@ void main() {
           expect(req.method, 'PATCH');
           expect(req.url, 'https://api.example.com/orders/123');
           expect(req.headers['Authorization'], 'Bearer test_token');
-          expect(req.body['status'], 'completed');
-          expect(req.body['qty'], 2);
+          expect(req.bodyAsMap['status'], 'completed');
+          expect(req.bodyAsMap['qty'], 2);
           return HttpResult(status: 200, data: {'success': true});
         }),
       );

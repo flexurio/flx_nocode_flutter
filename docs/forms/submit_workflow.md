@@ -64,12 +64,15 @@ Performs a network request (GET, POST, PUT, DELETE, etc.).
 | Key | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `name` | String | Yes | Unique name for this step. Result will be stored in `http.NAME`. |
-| `http` | Object | Yes | `HttpData` config (method, url, body, headers). |
+| `http` | Object | Yes | [HttpData](../actions/http_data.md) config (`method`, `url`, `headers`, `body`, `use_form_data`). `body` supports JSON Objects (`{...}`), top-level JSON Arrays (`[{...}]`), and dynamic expressions (`"{{ vars.payload }}"`). |
 | `retry` | Object | No | Optional `WorkflowRetryPolicy` (max attempts, delay). |
 | `save_result_to` | String | No | Optional alias path to save results (e.g., `vars.last_response`). |
 | `error_message_path` | String | No | Optional JSON path to extract error message from response (e.g. `error.detail`). |
 
-**Example:**
+> [!NOTE]
+> When `http.body` resolves to a JSON Array (`List`), `http.use_form_data` **must** be `false`. Pure expressions inside objects or array elements (e.g. `"{{ Number(form.debit || 0) }}"`) preserve native JSON types (`int`, `double`, `bool`, `null`).
+
+**Example (JSON Object Body):**
 ```json
 {
   "type": "http",
@@ -78,6 +81,33 @@ Performs a network request (GET, POST, PUT, DELETE, etc.).
     "method": "POST",
     "url": "{{ backend_host }}/users",
     "body": { "email": "{{ form.email }}", "role": "admin" }
+  }
+}
+```
+
+**Example (Top-Level JSON Array Body):**
+```json
+{
+  "type": "http",
+  "name": "create_journal",
+  "http": {
+    "method": "POST",
+    "url": "{{ backend_host }}/transaction-journal-accountings",
+    "headers": {
+      "Authorization": "Bearer {{ auth_token }}",
+      "Content-Type": "application/json"
+    },
+    "body": [
+      {
+        "department_id": "{{ form.department_id }}",
+        "chart_of_account_id": "{{ form.chart_of_account_id }}",
+        "debit": "{{ Number(form.debit || 0) }}",
+        "credit": "{{ Number(form.credit || 0) }}",
+        "tb": false,
+        "release_date": null
+      }
+    ],
+    "use_form_data": false
   }
 }
 ```
@@ -98,7 +128,39 @@ Manage temporary state within the workflow.
 | Key | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `key` | String | Yes | The variable name (accessible via `vars.KEY`). |
-| `value` | Any | Yes | The value to store (supports expressions). |
+| `value` | Any | Yes | The value to store (supports expressions, objects, and arrays). |
+
+**Batch Array Builder Example (`set_var` + `loop` + `append_var` + `http`):**
+```json
+[
+  { "type": "set_var", "key": "journal_payload", "value": [] },
+  {
+    "type": "loop",
+    "items": "{{ form.journal_rows }}",
+    "item_var": "row",
+    "actions": [
+      {
+        "type": "append_var",
+        "key": "journal_payload",
+        "value": {
+          "department_id": "{{ vars.row.department_id }}",
+          "debit": "{{ Number(vars.row.debit || 0) }}"
+        }
+      }
+    ]
+  },
+  {
+    "type": "http",
+    "name": "post_batch",
+    "http": {
+      "method": "POST",
+      "url": "{{ backend_host }}/transaction-journal-accountings",
+      "body": "{{ vars.journal_payload }}",
+      "use_form_data": false
+    }
+  }
+]
+```
 
 ### 4. UI Interactions (`toast`, `close_modal`, `refresh`, `navigate`)
 

@@ -415,6 +415,29 @@ You can use `{{ ... }}` syntax in many properties (URLs, Headers, Body, `value`)
 }
 ```
 
+### Bulk HTTP Action with Top-Level Array (`is_multiple`)
+When `is_multiple: true` is enabled on a table action, `{{ selected }}` exposes the selected row list so you can send a batch JSON Array payload directly (see [HttpData](./http_data.md)):
+```json
+{
+  "id": "batch_post_journal",
+  "type": "http",
+  "name": "Post Selected Journals",
+  "is_multiple": true,
+  "http": {
+    "method": "POST",
+    "url": "{{ backend_host }}/transaction-journal-accountings",
+    "headers": {
+      "Authorization": "Bearer {{ auth_token }}",
+      "Content-Type": "application/json"
+    },
+    "body": "{{ selected }}",
+    "use_form_data": false
+  },
+  "on_success": ["refresh", "toast"],
+  "on_failure": "toast"
+}
+```
+
 ### Print Action (Global/Home)
 This example shows a "Print Report" action placed in `actions_home` that uses a specific layout.
 ```json

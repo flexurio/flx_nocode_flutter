@@ -156,9 +156,19 @@ Use `"presentation": "card"` when each child record has many fields or needs to 
 
 Because `ComponentFieldArray` outputs a typed `List<Map<String, dynamic>>`, you can bind it directly in `submit_workflow` without `JSON.parse`:
 
+### Nested Array Inside an Object Payload
 ```json
 "body": {
   "title": "{{ form.title }}",
   "details": "{{ form.sources }}"
 }
 ```
+
+### Top-Level JSON Array Payload (`[{...}]`)
+If the backend endpoint expects a top-level JSON Array rather than an object wrapper:
+- **Direct pass-through** (when `field_array` keys already match the API DTO):
+  ```json
+  "body": "{{ form.items }}",
+  "use_form_data": false
+  ```
+- **Mapped per-item DTO** (recommended when adding parent fields or casting types): combine `set_var` + `loop` + `append_var` and pass `"body": "{{ vars.payload }}"`. See [HttpData Documentation](../actions/http_data.md#post-with-dynamic-batch-array-set_var--loop--append_var).

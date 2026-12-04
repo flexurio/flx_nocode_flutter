@@ -303,8 +303,8 @@ void main() {
       await action.execute(ctx, NoopUiBridge());
 
       expect(capturedHttp, isNotNull);
-      expect(capturedHttp!.body['sig_token'], 'token_999');
-      expect(capturedHttp!.body['sig_meaning'], 'Ditinjau oleh QA');
+      expect(capturedHttp!.bodyAsMap['sig_token'], 'token_999');
+      expect(capturedHttp!.bodyAsMap['sig_meaning'], 'Ditinjau oleh QA');
     });
   });
 }

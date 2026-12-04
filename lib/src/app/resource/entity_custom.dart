@@ -55,7 +55,7 @@ class EntityCustomRepository extends Repository {
     required String method,
     Map<String, String>? headers,
     Map<String, dynamic>? queryParameters,
-    Map<String, dynamic>? body,
+    Object? body,
     bool useFormData = false,
   }) async {
     final combinedHeaders = {
@@ -95,9 +95,15 @@ class EntityCustomRepository extends Repository {
       print('[EntityCustomRepository] Query Parameters: $queryParameters');
     }
 
-    final formDataBody = useFormData && body != null
-        ? await FilePickerUploadRegistry.prepareFormDataMap(body)
-        : null;
+    Map<String, dynamic>? formDataBody;
+    if (useFormData && body != null) {
+      if (body is! Map<String, dynamic>) {
+        throw ArgumentError(
+          'useFormData requires body to be a Map<String, dynamic>, got ${body.runtimeType}.',
+        );
+      }
+      formDataBody = await FilePickerUploadRegistry.prepareFormDataMap(body);
+    }
 
     try {
       switch (method.toUpperCase()) {
@@ -292,13 +298,29 @@ class EntityCustomRepository extends Repository {
     }
   }
 
+  void _logBodyPayload(Object? data) {
+    if (data == null) return;
+    print('📦 Body  :');
+    if (data is Map) {
+      data.forEach((key, value) {
+        print('   👉 $key: $value');
+      });
+    } else if (data is List) {
+      for (var i = 0; i < data.length; i++) {
+        print('   👉 [$i]: ${data[i]}');
+      }
+    } else {
+      print('   👉 $data');
+    }
+  }
+
   /// Create or update a record
-  Future<Response<Map<String, dynamic>>> modify({
+  Future<Response<dynamic>> modify({
     required String? accessToken,
     required String path,
     required String method,
     Map<String, String>? headers,
-    Map<String, dynamic>? data,
+    Object? data,
     bool useFormData = false,
     bool mockEnabled = false,
     Object? mockData,
@@ -308,17 +330,11 @@ class EntityCustomRepository extends Repository {
         print('──────────────────────────────────────────────────');
         print('[EntityCustomRepository] 🎭 MOCK MODIFY REQUEST');
         print('📂 Path  : $path');
-        if (data != null) {
-          print('📦 Body  :');
-          data.forEach((key, value) {
-            print('   👉 $key: $value');
-          });
-        }
+        _logBodyPayload(data);
         print('──────────────────────────────────────────────────');
-        final mData = (mockData as Map<String, dynamic>?) ?? {};
-        return Response(
+        return Response<dynamic>(
           requestOptions: RequestOptions(path: path),
-          data: mData,
+          data: mockData ?? const <String, dynamic>{},
           statusCode: 200,
         );
       }
@@ -327,14 +343,11 @@ class EntityCustomRepository extends Repository {
         print('[EntityCustomRepository] 🆕 MODIFY REQUEST');
         print('📂 Path  : $path');
         print('🛠 Method: $method');
-        print('📦 Body  :');
-        data.forEach((key, value) {
-          print('   👉 $key: $value');
-        });
+        _logBodyPayload(data);
         print('──────────────────────────────────────────────────');
       }
 
-      return await _request<Map<String, dynamic>>(
+      return await _request<dynamic>(
         accessToken: accessToken,
         path: path,
         method: method,
