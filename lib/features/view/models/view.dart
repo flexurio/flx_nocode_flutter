@@ -143,10 +143,12 @@ class DView extends HiveObject {
             Menu3Selected(
               home: MenuCustom.fromId(
                 parentData: parentData,
-                entityId: entity.id,
+                // Buka entity tujuan view (this.entity), bukan entity induk (entity.id):
+                // sebelumnya "View <label>" dari halaman menu memuat ulang daftar induk.
+                entityId: this.entity,
                 initialFilters: this.filters(entity, data, parentData, filters),
               ),
-              label: entity.label,
+              label: label,
             ),
           );
         }

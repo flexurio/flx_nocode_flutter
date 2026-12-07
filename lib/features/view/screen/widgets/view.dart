@@ -32,11 +32,15 @@ extension DViewWidget on DView {
       );
     }
 
+    // Builder memakai `ctx`, bukan `context`: tombol ini dirender di dalam popup ActionsButton
+    // yang ditutup pada onPointerUp, sehingga context builder sudah nonaktif saat onPressed
+    // jalan dan Navigator.push gagal diam-diam ("View <label>" tidak membuka apa-apa).
+    // Navigasi memakai `context` pemanggil (tabel), yang tetap hidup.
     return FutureBuilder<EntityCustom?>(
       future: EntityCustom.getEntity(entity),
-      builder: (context, snapshot) {
+      builder: (ctx, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return _buildLoading(context, expanded);
+          return _buildLoading(ctx, expanded);
         }
 
         final e = snapshot.data;
