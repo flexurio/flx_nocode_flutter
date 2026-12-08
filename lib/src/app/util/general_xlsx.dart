@@ -1,4 +1,4 @@
-import 'package:excel/excel.dart';
+import 'package:excel_plus/excel_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flx_nocode_flutter/features/field/domain/field_value_label_resolver.dart';
 import 'package:flx_nocode_flutter/features/field/models/field.dart';
