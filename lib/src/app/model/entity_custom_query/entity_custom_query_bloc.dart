@@ -1,3 +1,4 @@
+import 'package:flx_nocode_flutter/src/app/model/backend.dart';
 import 'package:flx_nocode_flutter/src/app/model/filter.dart';
 import 'package:flx_nocode_flutter/src/app/resource/entity_custom.dart';
 import 'package:flx_core_flutter/flx_core_flutter.dart';
@@ -29,10 +30,12 @@ abstract class EntityCustomQueryEvent with _$EntityCustomQueryEvent {
     List<Filter>? filters,
     required String method,
     required String url,
+    @Default([]) List<BackendUrlVariant> urlVariants,
     required int? cachedDurationSeconds,
     bool? mockEnabled,
     Object? mockData,
     @Default([]) List<Map<String, dynamic>> parentData,
+    @Default(false) bool resetPage,
   }) = _Fetch;
   const factory EntityCustomQueryEvent.fetchById({
     required String id,
@@ -84,10 +87,12 @@ class EntityCustomQueryBloc
             filter,
             method,
             url,
+            urlVariants,
             cachedDurationSeconds,
             mockEnabled,
             mockData,
             parentData,
+            resetPage,
           ) async {
             print(
                 'EntityCustomQueryBloc.fetch: method=$method, url=$url, cachedDurationSeconds=$cachedDurationSeconds');
@@ -95,17 +100,37 @@ class EntityCustomQueryBloc
             try {
               if (pageOptions != null) {
                 _pageOptions = pageOptions;
+              } else if (resetPage) {
+                _pageOptions = _pageOptions.copyWith(page: 1);
               }
 
               final filterMap = <String, dynamic>{};
+              final filtersScope = <String, dynamic>{};
               for (final f in filter ?? []) {
+                filtersScope[f.reference] = f.value;
+                if (!f.sendAsParam) continue;
                 filterMap.addAll(f.getBackendParams());
               }
 
               final scope = <String, dynamic>{
+                'filters': filtersScope,
                 if (parentData.isNotEmpty) 'parent': parentData.last,
+                if (parentData.isNotEmpty) 'parentData': parentData,
               };
-              final interpolatedUrl = url.interpolateJavascript(scope);
+
+              var targetUrl = url;
+              Object? effectiveMockData = mockData;
+              for (final variant in urlVariants) {
+                if (variant.matches(scope)) {
+                  targetUrl = variant.url;
+                  if (variant.mockData != null) {
+                    effectiveMockData = variant.mockData;
+                  }
+                  break;
+                }
+              }
+
+              final interpolatedUrl = targetUrl.interpolateJavascript(scope);
               final finalUrl = urlWithValuesReplace(interpolatedUrl, {});
               print(
                   'EntityCustomQueryBloc.fetch: calling repository with path: $finalUrl, filterMap=$filterMap');
@@ -119,7 +144,7 @@ class EntityCustomQueryBloc
                 headers: null,
                 cachedDurationSeconds: cachedDurationSeconds,
                 mockEnabled: mockEnabled ?? false,
-                mockData: mockData,
+                mockData: effectiveMockData,
               );
 
               print(

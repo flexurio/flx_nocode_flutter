@@ -1,16 +1,16 @@
 # 📊 Lint Report
 
-*Last updated: 2026-05-11*
+*Last updated: 2026-12-10*
 
 ## 📈 Summary
-- **Total Issues (Combined)**: 385
-- **Standard Analyzer Issues**: 385
+- **Total Issues (Combined)**: 685
+- **Standard Analyzer Issues**: 685
 - **DCM Issues (Presets)**: 0
 
 ### 🔍 Standard Analyzer Breakdown
-- **Errors**: 0
-- **Warnings**: 41
-- **Infos**: 344
+- **Errors**: 108
+- **Warnings**: 15
+- **Infos**: 562
 
 ### 🛠️ Tooling Status
 - **Standard Analyzer**: Active

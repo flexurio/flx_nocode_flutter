@@ -50,6 +50,7 @@ These variables are available depending on the specific UI component or action b
 | `http` | Data returned from an HTTP request (used in post-request actions). |
 | `signature` | Verified electronic signature payload (`signature.token`, `signature.meaning`, `signature.signer_name`, `signature.signer_nip`, `signature.signed_at`) available after `ElectronicSignatureDialog` confirmation. |
 | `table` | Current data table state (`table.is_empty`, `table.count`, `table.status`) available in `actions_home` and `homeActionForms` visibility rules (`Rule`). |
+| `filters` | Active data table inline filter values (`filters.<reference>`) available in `backend.read_all.url`, `backend.read_all.url_variants[].when`, and `filters[].visible_if` / `visibilityCondition`. |
 
 ## Custom Global Variables
 

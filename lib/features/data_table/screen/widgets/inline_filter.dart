@@ -203,12 +203,20 @@ class _InlineFilterState extends State<InlineFilter> {
 
     // Handle Dropdown Type
     final filterType = widget.config['type']?.toString();
+    final hasInlineValueLabels = widget.config['value_labels'] is Map ||
+        widget.config['valueLabels'] is Map ||
+        widget.config['options'] is List;
     final isSelect = widget.field.type == 'select' ||
         filterType == 'select' ||
         filterType == 'dropdown' ||
         widget.config['options_source'] != null ||
         widget.config['endpoint'] != null ||
+        hasInlineValueLabels ||
         (widget.field.hasValueLabels && filterType != 'text');
+
+    final displayLabel = widget.config['label']?.toString().isNotEmpty == true
+        ? widget.config['label'].toString()
+        : widget.field.label;
 
     if (isSelect) {
       final optionsSource = widget.config['options_source']?.toString() ??
@@ -219,21 +227,26 @@ class _InlineFilterState extends State<InlineFilter> {
                       ? 'backend.${widget.field.effectiveDisplaySource!.effectivePath.replaceFirst('/', '')}({${widget.field.effectiveDisplaySource!.key}}:${widget.field.effectiveDisplaySource!.label})'
                       : null)));
 
+      final inlineValueLabels = _extractInlineValueLabels(widget.config);
       final selectField = widget.field.copyWith(
         type: 'select',
         optionsSource: optionsSource,
+        valueLabels: inlineValueLabels ?? widget.field.valueLabels,
       );
 
       final width = (widget.config['width'] as num?)?.toDouble() ?? 240.0;
+      final clearable = widget.config['clearable'] != false &&
+          widget.config['clearable'] != 'false';
 
       return SizedBox(
         width: width,
         child: FDropDownSearchEntity(
           parentData: widget.parentData,
           entityField: selectField,
-          label: widget.field.label,
+          label: displayLabel,
           isRequired: false,
           isSmall: true,
+          showClearButton: clearable,
           itemAsString: (id, label) => '$label',
           initialValue: (widget.initialValue != null &&
                   widget.initialValue!.isNotEmpty)
@@ -255,7 +268,7 @@ class _InlineFilterState extends State<InlineFilter> {
         onChanged: _onSearchChanged,
         style: theme.textTheme.bodyMedium,
         decoration: InputDecoration(
-          hintText: widget.field.label,
+          hintText: displayLabel,
           hintStyle: theme.textTheme.bodyMedium?.copyWith(
             color: theme.hintColor,
           ),
@@ -278,5 +291,27 @@ class _InlineFilterState extends State<InlineFilter> {
         ),
       ),
     );
+  }
+
+  Map<String, String>? _extractInlineValueLabels(Map<String, dynamic> config) {
+    final rawLabels = config['value_labels'] ?? config['valueLabels'];
+    if (rawLabels is Map && rawLabels.isNotEmpty) {
+      return rawLabels.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? k.toString()),
+      );
+    }
+    final rawOptions = config['options'];
+    if (rawOptions is List && rawOptions.isNotEmpty) {
+      final result = <String, String>{};
+      for (final item in rawOptions) {
+        if (item is Map) {
+          final val = item['value']?.toString();
+          if (val == null) continue;
+          result[val] = item['label']?.toString() ?? val;
+        }
+      }
+      if (result.isNotEmpty) return result;
+    }
+    return null;
   }
 }

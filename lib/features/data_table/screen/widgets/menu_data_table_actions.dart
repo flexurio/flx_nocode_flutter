@@ -31,6 +31,27 @@ class MenuDataTableActions extends StatelessWidget {
   final PageOptions<Map<String, dynamic>>? pageOptions;
   final Status? status;
 
+  List<EntityField> _resolveFilterDialogFields() {
+    if (entity.filters.isNotEmpty) {
+      final paramFilterFields = entity.filters
+          .where((e) => e.sendAsParam)
+          .map((e) => entity.getField(e.reference))
+          .whereType<EntityField>()
+          .toList();
+      if (paramFilterFields.isNotEmpty) {
+        return paramFilterFields;
+      }
+      final routingRefs = entity.filters
+          .where((e) => !e.sendAsParam)
+          .map((e) => e.reference)
+          .toSet();
+      return entity.fields
+          .where((f) => !routingRefs.contains(f.reference))
+          .toList();
+    }
+    return entity.fields;
+  }
+
   Map<String, dynamic> _buildEvalData() {
     return <String, dynamic>{
       ...filters.toMap(),
@@ -60,13 +81,8 @@ class MenuDataTableActions extends StatelessWidget {
         _buildButtonExports(context, evalData),
         if (entity.hideFilters != true)
           FilterButton(
-            fields: entity.filters.isNotEmpty
-                ? entity.filters
-                    .map((e) => entity.getField(e.reference))
-                    .whereType<EntityField>()
-                    .toList()
-                : entity.fields,
-            currentFilters: filters,
+            fields: _resolveFilterDialogFields(),
+            currentFilters: filters.where((f) => f.sendAsParam).toList(),
             onFilterChanged: onFilterChanged,
           ),
         ..._buildHomeActions(context, evalData),

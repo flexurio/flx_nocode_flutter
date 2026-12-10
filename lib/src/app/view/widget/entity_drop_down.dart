@@ -18,9 +18,11 @@ class FDropDownSearchEntity extends StatefulWidget
     required this.entityField,
     required this.parentData,
     this.isSmall = false,
+    this.showClearButton,
   });
 
   final bool isSmall;
+  final bool? showClearButton;
 
   @override
   final MapEntry? initialValue;
@@ -151,7 +153,7 @@ class _FDropDownSearchEntityState extends State<FDropDownSearchEntity> {
     print('[FDropDownSearchEntity] initialValue ${widget.initialValue}');
     if (widget.isSmall) {
       return FDropDownSearchSmall<MapEntry>(
-        key: ValueKey(_options.length),
+        key: ValueKey('${_options.length}_${widget.initialValue?.key}'),
         enabled: widget.enabled,
         labelText: widget.label ?? '(none)',
         onChanged: widget.onChanged,
@@ -163,12 +165,12 @@ class _FDropDownSearchEntityState extends State<FDropDownSearchEntity> {
             ? Status.progress
             : (_errorMessage != null ? Status.error : Status.loaded),
         iconField: Icons.filter_alt_outlined,
-        showClearButton: !widget.isRequired,
+        showClearButton: widget.showClearButton ?? !widget.isRequired,
       );
     }
 
     return FDropDownSearch<MapEntry>(
-      key: ValueKey(_options.length),
+      key: ValueKey('${_options.length}_${widget.initialValue?.key}'),
       enabled: widget.enabled,
       labelText: widget.label ?? '(none)',
       onChanged: widget.onChanged,

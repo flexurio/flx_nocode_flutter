@@ -269,8 +269,12 @@ Entities can define inline filters rendered directly on the table action bar:
 - `type`: Set to `"select"` or `"dropdown"` to render a searchable dropdown filter.
 - `options_source`: URL/backend options provider. Supports dynamic placeholders `{{field}}`, `{field}`, `{parent.field}`, and `{page[i].field}`. Opsi dropdown otomatis di-deduplikasi secara unique dan mengabaikan nilai kosong/null.
 - `always_include`: If `true`, always sends the parameter in query requests (e.g. `subordinate_name.eq=`) even when empty or reset.
+- `send_as_param`: Set to `false` for UI-only / endpoint-routing filters so they are not appended to query parameters (defaults to `true`).
+- `visible_if`: Conditional visibility (`Rule` object or JS expression string) referencing `filters.<reference>` or `parent.<field>` (aliases: `visibilityCondition`, `visible_when`). Hidden filters clear their value when `reset_when_hidden` is `true` (default).
+- `clearable`: Set to `false` to hide the dropdown clear button for mandatory mode-switcher filters (defaults to `true`).
 - `default`: Default value of the filter (`""` for empty default).
 - `width`: Custom width in pixels (defaults to `240.0`).
+- **Dynamic Endpoint Switching (`backend.read_all.url_variants`)**: Use `url_variants: [{ "when": <Rule|String>, "url": "..." }]` on `backend.read_all` (or `{{filters.<ref>}}` in `url`) to switch endpoints dynamically based on inline filter values without nested JS ternaries. See [Entity JSON Documentation](../core/entity.md#dynamic-read_all-endpoint-switching--conditional-inline-filters).
 
 ### Layout & Row Separation
 - **Inline Filters (`filters`)**: Ditempatkan pada sisi kiri baris action table (`actionLeft`), sejajar dengan tombol aksi di sisi kanan (`Refresh`, `Export`, dll.).

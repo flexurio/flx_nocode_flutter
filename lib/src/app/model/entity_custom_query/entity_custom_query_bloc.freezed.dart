@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'entity_custom_query_bloc.dart';
@@ -9,6 +9,7 @@ part of 'entity_custom_query_bloc.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -292,7 +293,9 @@ class _Loading implements EntityCustomQueryState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, pageOptions);
+  int get hashCode {
+    return Object.hash(runtimeType, pageOptions);
+  }
 
   @override
   String toString() {
@@ -355,7 +358,9 @@ class _Loaded implements EntityCustomQueryState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, pageOptions);
+  int get hashCode {
+    return Object.hash(runtimeType, pageOptions);
+  }
 
   @override
   String toString() {
@@ -417,7 +422,9 @@ class _Error implements EntityCustomQueryState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, error);
+  int get hashCode {
+    return Object.hash(runtimeType, error);
+  }
 
   @override
   String toString() {
@@ -474,30 +481,37 @@ mixin _$EntityCustomQueryEvent {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as EntityCustomQueryEvent;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is EntityCustomQueryEvent &&
-            (identical(other.method, method) || other.method == method) &&
-            (identical(other.url, url) || other.url == url) &&
-            (identical(other.mockEnabled, mockEnabled) ||
-                other.mockEnabled == mockEnabled) &&
-            const DeepCollectionEquality().equals(other.mockData, mockData) &&
+            (identical(other.method, _this.method) ||
+                other.method == _this.method) &&
+            (identical(other.url, _this.url) || other.url == _this.url) &&
+            (identical(other.mockEnabled, _this.mockEnabled) ||
+                other.mockEnabled == _this.mockEnabled) &&
             const DeepCollectionEquality()
-                .equals(other.parentData, parentData));
+                .equals(other.mockData, _this.mockData) &&
+            const DeepCollectionEquality()
+                .equals(other.parentData, _this.parentData));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      method,
-      url,
-      mockEnabled,
-      const DeepCollectionEquality().hash(mockData),
-      const DeepCollectionEquality().hash(parentData));
+  int get hashCode {
+    final _this = this as EntityCustomQueryEvent;
+    return Object.hash(
+        runtimeType,
+        _this.method,
+        _this.url,
+        _this.mockEnabled,
+        const DeepCollectionEquality().hash(_this.mockData),
+        const DeepCollectionEquality().hash(_this.parentData));
+  }
 
   @override
   String toString() {
-    return 'EntityCustomQueryEvent(method: $method, url: $url, mockEnabled: $mockEnabled, mockData: $mockData, parentData: $parentData)';
+    final _this = this as EntityCustomQueryEvent;
+    return 'EntityCustomQueryEvent(method: ${_this.method}, url: ${_this.url}, mockEnabled: ${_this.mockEnabled}, mockData: ${_this.mockData}, parentData: ${_this.parentData})';
   }
 }
 
@@ -663,10 +677,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             List<Filter>? filters,
             String method,
             String url,
+            List<BackendUrlVariant> urlVariants,
             int? cachedDurationSeconds,
             bool? mockEnabled,
             Object? mockData,
-            List<Map<String, dynamic>> parentData)?
+            List<Map<String, dynamic>> parentData,
+            bool resetPage)?
         fetch,
     TResult Function(String id, String method, String url, bool? mockEnabled,
             Object? mockData, List<Map<String, dynamic>> parentData)?
@@ -681,10 +697,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             _that.filters,
             _that.method,
             _that.url,
+            _that.urlVariants,
             _that.cachedDurationSeconds,
             _that.mockEnabled,
             _that.mockData,
-            _that.parentData);
+            _that.parentData,
+            _that.resetPage);
       case _FetchById() when fetchById != null:
         return fetchById(_that.id, _that.method, _that.url, _that.mockEnabled,
             _that.mockData, _that.parentData);
@@ -713,10 +731,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             List<Filter>? filters,
             String method,
             String url,
+            List<BackendUrlVariant> urlVariants,
             int? cachedDurationSeconds,
             bool? mockEnabled,
             Object? mockData,
-            List<Map<String, dynamic>> parentData)
+            List<Map<String, dynamic>> parentData,
+            bool resetPage)
         fetch,
     required TResult Function(
             String id,
@@ -735,10 +755,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             _that.filters,
             _that.method,
             _that.url,
+            _that.urlVariants,
             _that.cachedDurationSeconds,
             _that.mockEnabled,
             _that.mockData,
-            _that.parentData);
+            _that.parentData,
+            _that.resetPage);
       case _FetchById():
         return fetchById(_that.id, _that.method, _that.url, _that.mockEnabled,
             _that.mockData, _that.parentData);
@@ -766,10 +788,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             List<Filter>? filters,
             String method,
             String url,
+            List<BackendUrlVariant> urlVariants,
             int? cachedDurationSeconds,
             bool? mockEnabled,
             Object? mockData,
-            List<Map<String, dynamic>> parentData)?
+            List<Map<String, dynamic>> parentData,
+            bool resetPage)?
         fetch,
     TResult? Function(String id, String method, String url, bool? mockEnabled,
             Object? mockData, List<Map<String, dynamic>> parentData)?
@@ -783,10 +807,12 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
             _that.filters,
             _that.method,
             _that.url,
+            _that.urlVariants,
             _that.cachedDurationSeconds,
             _that.mockEnabled,
             _that.mockData,
-            _that.parentData);
+            _that.parentData,
+            _that.resetPage);
       case _FetchById() when fetchById != null:
         return fetchById(_that.id, _that.method, _that.url, _that.mockEnabled,
             _that.mockData, _that.parentData);
@@ -801,14 +827,17 @@ extension EntityCustomQueryEventPatterns on EntityCustomQueryEvent {
 class _Fetch implements EntityCustomQueryEvent {
   const _Fetch(
       {this.pageOptions,
-      final List<Filter>? filters,
+      List<Filter>? filters,
       required this.method,
       required this.url,
+      List<BackendUrlVariant> urlVariants = const [],
       required this.cachedDurationSeconds,
       this.mockEnabled,
       this.mockData,
-      final List<Map<String, dynamic>> parentData = const []})
+      List<Map<String, dynamic>> parentData = const [],
+      this.resetPage = false})
       : _filters = filters,
+        _urlVariants = urlVariants,
         _parentData = parentData;
 
   final PageOptions<Map<String, dynamic>>? pageOptions;
@@ -825,6 +854,14 @@ class _Fetch implements EntityCustomQueryEvent {
   final String method;
   @override
   final String url;
+  final List<BackendUrlVariant> _urlVariants;
+  @JsonKey()
+  List<BackendUrlVariant> get urlVariants {
+    if (_urlVariants is EqualUnmodifiableListView) return _urlVariants;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_urlVariants);
+  }
+
   final int? cachedDurationSeconds;
   @override
   final bool? mockEnabled;
@@ -838,6 +875,9 @@ class _Fetch implements EntityCustomQueryEvent {
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_parentData);
   }
+
+  @JsonKey()
+  final bool resetPage;
 
   /// Create a copy of EntityCustomQueryEvent
   /// with the given fields replaced by the non-null parameter values.
@@ -854,33 +894,41 @@ class _Fetch implements EntityCustomQueryEvent {
             other is _Fetch &&
             (identical(other.pageOptions, pageOptions) ||
                 other.pageOptions == pageOptions) &&
-            const DeepCollectionEquality().equals(other._filters, _filters) &&
+            const DeepCollectionEquality().equals(other.filters, _filters) &&
             (identical(other.method, method) || other.method == method) &&
             (identical(other.url, url) || other.url == url) &&
+            const DeepCollectionEquality()
+                .equals(other.urlVariants, _urlVariants) &&
             (identical(other.cachedDurationSeconds, cachedDurationSeconds) ||
                 other.cachedDurationSeconds == cachedDurationSeconds) &&
             (identical(other.mockEnabled, mockEnabled) ||
                 other.mockEnabled == mockEnabled) &&
             const DeepCollectionEquality().equals(other.mockData, mockData) &&
             const DeepCollectionEquality()
-                .equals(other._parentData, _parentData));
+                .equals(other.parentData, _parentData) &&
+            (identical(other.resetPage, resetPage) ||
+                other.resetPage == resetPage));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      pageOptions,
-      const DeepCollectionEquality().hash(_filters),
-      method,
-      url,
-      cachedDurationSeconds,
-      mockEnabled,
-      const DeepCollectionEquality().hash(mockData),
-      const DeepCollectionEquality().hash(_parentData));
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        pageOptions,
+        const DeepCollectionEquality().hash(_filters),
+        method,
+        url,
+        const DeepCollectionEquality().hash(_urlVariants),
+        cachedDurationSeconds,
+        mockEnabled,
+        const DeepCollectionEquality().hash(mockData),
+        const DeepCollectionEquality().hash(_parentData),
+        resetPage);
+  }
 
   @override
   String toString() {
-    return 'EntityCustomQueryEvent.fetch(pageOptions: $pageOptions, filters: $filters, method: $method, url: $url, cachedDurationSeconds: $cachedDurationSeconds, mockEnabled: $mockEnabled, mockData: $mockData, parentData: $parentData)';
+    return 'EntityCustomQueryEvent.fetch(pageOptions: $pageOptions, filters: $filters, method: $method, url: $url, urlVariants: $urlVariants, cachedDurationSeconds: $cachedDurationSeconds, mockEnabled: $mockEnabled, mockData: $mockData, parentData: $parentData, resetPage: $resetPage)';
   }
 }
 
@@ -896,10 +944,12 @@ abstract mixin class _$FetchCopyWith<$Res>
       List<Filter>? filters,
       String method,
       String url,
+      List<BackendUrlVariant> urlVariants,
       int? cachedDurationSeconds,
       bool? mockEnabled,
       Object? mockData,
-      List<Map<String, dynamic>> parentData});
+      List<Map<String, dynamic>> parentData,
+      bool resetPage});
 }
 
 /// @nodoc
@@ -918,10 +968,12 @@ class __$FetchCopyWithImpl<$Res> implements _$FetchCopyWith<$Res> {
     Object? filters = freezed,
     Object? method = null,
     Object? url = null,
+    Object? urlVariants = null,
     Object? cachedDurationSeconds = freezed,
     Object? mockEnabled = freezed,
     Object? mockData = freezed,
     Object? parentData = null,
+    Object? resetPage = null,
   }) {
     return _then(_Fetch(
       pageOptions: freezed == pageOptions
@@ -940,6 +992,10 @@ class __$FetchCopyWithImpl<$Res> implements _$FetchCopyWith<$Res> {
           ? _self.url
           : url // ignore: cast_nullable_to_non_nullable
               as String,
+      urlVariants: null == urlVariants
+          ? _self._urlVariants
+          : urlVariants // ignore: cast_nullable_to_non_nullable
+              as List<BackendUrlVariant>,
       cachedDurationSeconds: freezed == cachedDurationSeconds
           ? _self.cachedDurationSeconds
           : cachedDurationSeconds // ignore: cast_nullable_to_non_nullable
@@ -953,6 +1009,10 @@ class __$FetchCopyWithImpl<$Res> implements _$FetchCopyWith<$Res> {
           ? _self._parentData
           : parentData // ignore: cast_nullable_to_non_nullable
               as List<Map<String, dynamic>>,
+      resetPage: null == resetPage
+          ? _self.resetPage
+          : resetPage // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }
@@ -966,7 +1026,7 @@ class _FetchById implements EntityCustomQueryEvent {
       required this.url,
       this.mockEnabled,
       this.mockData,
-      final List<Map<String, dynamic>> parentData = const []})
+      List<Map<String, dynamic>> parentData = const []})
       : _parentData = parentData;
 
   final String id;
@@ -1007,18 +1067,20 @@ class _FetchById implements EntityCustomQueryEvent {
                 other.mockEnabled == mockEnabled) &&
             const DeepCollectionEquality().equals(other.mockData, mockData) &&
             const DeepCollectionEquality()
-                .equals(other._parentData, _parentData));
+                .equals(other.parentData, _parentData));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      method,
-      url,
-      mockEnabled,
-      const DeepCollectionEquality().hash(mockData),
-      const DeepCollectionEquality().hash(_parentData));
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        id,
+        method,
+        url,
+        mockEnabled,
+        const DeepCollectionEquality().hash(mockData),
+        const DeepCollectionEquality().hash(_parentData));
+  }
 
   @override
   String toString() {

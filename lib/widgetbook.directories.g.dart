@@ -345,11 +345,17 @@ final directories = <_widgetbook.WidgetbookNode>[
         name: 'MenuDataTableCustom',
         useCases: [
           _widgetbook.WidgetbookUseCase(
+            name: 'Dynamic Endpoint & Conditional Filters (LBB)',
+            builder:
+                _flx_nocode_flutter_features_data_table_screen_widgets_entity_data_table_widgetbook
+                    .buildDynamicEndpointConditionalFiltersUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
             name: 'From JSON (Users)',
             builder:
                 _flx_nocode_flutter_features_data_table_screen_widgets_entity_data_table_widgetbook
                     .buildMenuDataTableCustomFromJsonUseCase,
-          )
+          ),
         ],
       ),
       _widgetbook.WidgetbookFolder(
@@ -423,6 +429,22 @@ final directories = <_widgetbook.WidgetbookNode>[
                 _flx_nocode_flutter_features_layout_form_screen_widgets_layout_form_widgetbook
                     .simpleLayoutFormUseCase,
           ),
+        ],
+      )
+    ],
+  ),
+  _widgetbook.WidgetbookCategory(
+    name: 'Network',
+    children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'HttpDataArrayBodyShowcase',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Array Request Body (Create Journal)',
+            builder:
+                _flx_nocode_flutter_core_network_models_http_data_array_body_widgetbook
+                    .httpDataArrayBodyUseCase,
+          )
         ],
       )
     ],
@@ -577,22 +599,6 @@ final directories = <_widgetbook.WidgetbookNode>[
           )
         ],
       ),
-    ],
-  ),
-  _widgetbook.WidgetbookCategory(
-    name: 'Network',
-    children: [
-      _widgetbook.WidgetbookComponent(
-        name: 'HttpDataArrayBodyShowcase',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Array Request Body (Create Journal)',
-            builder:
-                _flx_nocode_flutter_core_network_models_http_data_array_body_widgetbook
-                    .httpDataArrayBodyUseCase,
-          )
-        ],
-      )
     ],
   ),
   _widgetbook.WidgetbookCategory(

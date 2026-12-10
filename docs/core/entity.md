@@ -210,8 +210,11 @@ Defines the properties of a single API endpoint.
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `path` | String | Yes | The URL path for the endpoint (e.g., "/users", "/users/:id"). |
-| `method` | String | Yes | The HTTP method (e.g., "GET", "POST", "PUT", "DELETE"). |
+| `url` | String | Yes | The URL template for the endpoint (e.g., `"{{backend_host}}/users"`). Supports `{{ ... }}` JS interpolation including `filters.*` and `parent.*`. |
+| `method` | String | Yes | The HTTP method (e.g., `"GET"`, `"POST"`, `"PUT"`, `"DELETE"`). |
+| `url_variants` | Array<Object> | No | Ordered list of conditional URL overrides (`{ "when": <Rule \| String>, "url": "..." }`) evaluated against the active request scope (`filters`, `parent`, `user`). The first matching variant overrides `url`; if none match, `url` is used as fallback. |
+| `cached` | Boolean | No | Whether the response should be cached (default `false`). |
+| `cache_duration` | String | No | Cache TTL string (e.g., `"30s"`, `"5m"`, `"1h"`). |
 | `mock_enabled` | Boolean | No | Whether to use mock data instead of calling the actual API. Defaults to `false`. |
 | `mock_data` | Object \| Array | No | The data to return when `mock_enabled` is true. |
 
@@ -246,10 +249,17 @@ Defines an inline filter configuration rendered on the data table action bar.
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `reference` | String | Yes | The field reference that this filter applies to. |
-| `type` | String | No | Input type override for the filter (e.g. `"select"`, `"dropdown"`). When set to `"select"` or when `options_source` is provided, renders a searchable dropdown filter. |
+| `reference` | String | Yes | The field reference that this filter applies to. Best practice is to define the field in `fields[]` (use `"hide_in_table": true` and `"hide_in_form": true` for UI-only/routing filters). |
+| `type` | String | No | Input type override for the filter (e.g. `"select"`, `"dropdown"`). When set to `"select"`, `options_source`, `value_labels`, or `options` is provided, renders a searchable dropdown filter. |
+| `label` | String | No | Optional display label override for the filter input (defaults to the matching `fields[].label`). |
 | `options_source` | String | No | Dynamic options source for dropdown filter. E.g. `backend.vw_search({key}:{value})?header_id.eq={{header_id}}`. Supports `{{field}}`, `{parent.field}`, `{field}`, and `{page[i].field}` placeholders. Options are automatically deduplicated and empty/null values are omitted. |
+| `value_labels` | Object | No | Optional inline map of `value -> label` for dropdown filters (prefer defining `value_labels` on `fields[]` so labels are shared across table, detail, and exports). |
 | `always_include` | Boolean | No | When `true`, the parameter is always included in backend requests (e.g. `field.eq=`) even when empty or reset. |
+| `send_as_param` | Boolean | No | Whether this filter value is appended as an HTTP query parameter (default `true`). Set to `false` (or `exclude_from_query: true`) for UI-only / endpoint-routing filters. |
+| `visible_if` | Object \| String | No | Condition controlling whether this filter is rendered (aliases: `rule`, `visibilityCondition`, `visible_when`). Accepts either a declarative `Rule` (`{"all": [{"field": "filters.type", "op": "=", "value": "A"}]}`) or a JS boolean expression (`"filters.type == 'A'"`). |
+| `reset_when_hidden` | Boolean | No | When `true` (default), clears this filter's active value whenever `visible_if` evaluates to `false`, and restores its `default` when it becomes visible again. |
+| `clearable` | Boolean | No | Whether dropdown clear (`×`) button is shown (default `true`). Set `false` for mode-switcher filters that must always have a selection. |
+| `reset_page_on_change` | Boolean | No | Resets table pagination to page `1` when this filter changes (also triggered automatically whenever `url_variants` resolves to a different endpoint). |
 | `mode` | String | No | Filter mode for date type. Options: `"date_range"`, `"year_month"`, `"year"`, `"date"`. |
 | `default` | String | No | Default value of filter. Can be `""` for empty default, or `"now"` for date type. |
 | `backend_key` | String | No | Overrides the query parameter key sent to backend. E.g. `visit_customers.period.eq`. |
@@ -258,6 +268,100 @@ Defines an inline filter configuration rendered on the data table action bar.
 > **Layout Separation**:
 > - **Inline Filters (`filters`)**: Rendered directly on the left side of the table toolbar (`actionLeft`), adjacent to action buttons on the right.
 > - **Views / Parent Context Filters (`views.filter`)**: Rendered as dismissible chips on a **dedicated top row** above the toolbar, preventing horizontal layout crowding and overflow.
+
+#### Dynamic `read_all` Endpoint Switching & Conditional Sub-Filters
+
+When a single data table needs to switch between multiple backend endpoints (or show dependent sub-filters based on another filter's selection), combine `backend.read_all.url_variants` (or `{{ filters.<ref> }}` in `url`) with `send_as_param: false` and `visible_if`:
+
+```json
+{
+  "fields": [
+    {
+      "label": "Period",
+      "reference": "period",
+      "type": "date",
+      "date_time_format": "yyyy-MM"
+    },
+    {
+      "label": "Type",
+      "reference": "process_type",
+      "type": "select",
+      "value_labels": {
+        "PENGAJUAN": "Pengajuan",
+        "REALISASI": "Realisasi",
+        "PENYELESAIAN": "Penyelesaian"
+      },
+      "hide_in_table": true,
+      "hide_in_form": true
+    },
+    {
+      "label": "Settlement Type",
+      "reference": "settlement_type",
+      "type": "select",
+      "value_labels": {
+        "AREA_TO_HO": "Area To HO",
+        "HO_TO_AREA": "HO To Area"
+      },
+      "hide_in_table": true,
+      "hide_in_form": true
+    }
+  ],
+  "backend": {
+    "read_all": {
+      "method": "GET",
+      "url": "{{backend_host}}/lbb_process_numbers",
+      "url_variants": [
+        {
+          "when": {
+            "all": [{ "field": "filters.process_type", "op": "=", "value": "REALISASI" }]
+          },
+          "url": "{{backend_host}}/lbb_process_realizations"
+        },
+        {
+          "when": {
+            "all": [
+              { "field": "filters.process_type", "op": "=", "value": "PENYELESAIAN" },
+              { "field": "filters.settlement_type", "op": "=", "value": "HO_TO_AREA" }
+            ]
+          },
+          "url": "{{backend_host}}/lbb_process_settlement_ho_to_areas"
+        },
+        {
+          "when": {
+            "all": [
+              { "field": "filters.process_type", "op": "=", "value": "PENYELESAIAN" },
+              { "field": "filters.settlement_type", "op": "=", "value": "AREA_TO_HO" }
+            ]
+          },
+          "url": "{{backend_host}}/lbb_process_settlement_area_to_hos"
+        }
+      ]
+    }
+  },
+  "filters": [
+    { "reference": "period", "mode": "year_month", "always_include": true, "default": "" },
+    {
+      "reference": "process_type",
+      "send_as_param": false,
+      "default": "PENGAJUAN",
+      "clearable": false
+    },
+    {
+      "reference": "settlement_type",
+      "send_as_param": false,
+      "default": "AREA_TO_HO",
+      "clearable": false,
+      "visible_if": {
+        "all": [{ "field": "filters.process_type", "op": "=", "value": "PENYELESAIAN" }]
+      }
+    }
+  ]
+}
+```
+
+- **Best Practice**: Define virtual/routing fields inside `fields[]` using `value_labels` so labels remain consistent across the engine and pass JSON schema validation.
+- **Template Interpolation Alternative**: For simple path interpolation without `url_variants`, `backend.read_all.url` also receives `filters` in its JS scope (e.g., `"{{backend_host}}/reports/{{filters.report_type}}"`).
+- **Auto-Reset Behavior**: Switching endpoints automatically resets pagination to page `1`, and hiding a conditional sub-filter automatically removes its inactive value (`reset_when_hidden: true`).
 
 ### View Object
 

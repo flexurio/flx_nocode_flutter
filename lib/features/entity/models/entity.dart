@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flx_nocode_flutter/core/utils/js/string_js_interpolation.dart';
 import 'package:flx_nocode_flutter/features/entity/models/entity_badge_config.dart';
 import 'package:flx_nocode_flutter/features/entity/models/entity_embedded_table.dart';
 import 'package:flx_nocode_flutter/features/entity/models/highlight_top_rows.dart';
@@ -285,12 +286,20 @@ class EntityCustom extends HiveObject {
 
     // Fallback: detect context filters/parentData for fields not in layoutTable
     final fallbackList = <EntityBadgeConfig>[];
+    final routingFilterRefs = this
+        .filters
+        .where((opt) => !opt.sendAsParam)
+        .map((opt) => opt.reference)
+        .toSet();
     for (final field in fields) {
       final ref = field.reference;
-      if (layoutTable.containsKey(ref)) continue;
+      if (layoutTable.containsKey(ref) || routingFilterRefs.contains(ref)) {
+        continue;
+      }
 
-      final hasFilter =
-          filters.any((f) => f.reference == ref && f.value.isNotEmpty);
+      final hasFilter = filters.any(
+        (f) => f.sendAsParam && f.reference == ref && f.value.isNotEmpty,
+      );
       final hasParent = parentData.isNotEmpty &&
           parentData.last[ref] != null &&
           parentData.last[ref].toString().isNotEmpty;
@@ -643,6 +652,119 @@ class FilterOption {
   final Map<String, dynamic> config;
 
   FilterOption({required this.reference, this.config = const {}});
+
+  /// Whether this filter is appended to backend HTTP query parameters.
+  /// Defaults to `true`.
+  bool get sendAsParam {
+    if (config['send_as_param'] == false || config['send_as_param'] == 'false') {
+      return false;
+    }
+    if (config['exclude_from_query'] == true ||
+        config['exclude_from_query'] == 'true') {
+      return false;
+    }
+    return true;
+  }
+
+  /// Whether this filter should always be included in requests even when empty.
+  bool get alwaysInclude =>
+      config['always_include'] == true || config['always_include'] == 'true';
+
+  /// Whether dropdown clear button is enabled (`true` by default).
+  bool get clearable =>
+      config['clearable'] != false && config['clearable'] != 'false';
+
+  /// Whether changing this filter resets pagination back to page 1.
+  bool get resetPageOnChange =>
+      config['reset_page_on_change'] == true ||
+      config['reset_page_on_change'] == 'true';
+
+  /// Whether hidden filter values are cleared when visibility evaluates to false.
+  bool get resetWhenHidden =>
+      config['reset_when_hidden'] != false &&
+      config['reset_when_hidden'] != 'false';
+
+  /// Optional backend parameter key override.
+  String? get backendKey => config['backend_key']?.toString();
+
+  /// Optional default filter value.
+  String? get defaultValue => config['default']?.toString();
+
+  /// Raw visibility configuration (`visible_if`, `rule`, `visibilityCondition`,
+  /// `visibility_condition`, or `visible_when`).
+  dynamic get visibilityRule =>
+      config['visible_if'] ??
+      config['rule'] ??
+      config['visibilityCondition'] ??
+      config['visibility_condition'] ??
+      config['visible_when'];
+
+  /// Evaluates whether this filter should be visible for the given [state].
+  ///
+  /// Supports both declarative [Rule] objects (`{"all": [...]}`) and JavaScript
+  /// boolean expression strings (`"filters.type == 'A'"` or `"{{ ... }}"`).
+  bool isVisible(Map<String, dynamic> state) {
+    final raw = visibilityRule;
+    if (raw == null) return true;
+    if (raw is bool) return raw;
+    if (raw is Map) {
+      try {
+        return Rule.fromMap(raw.cast<String, dynamic>()).evaluate(state);
+      } catch (_) {
+        return false;
+      }
+    }
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return true;
+      return trimmed.evaluateVisibility(state);
+    }
+    return true;
+  }
+
+  /// Builds a synthetic [EntityField] when a virtual/routing filter is
+  /// configured inline without a corresponding entry in `entity.fields`.
+  EntityField? toSyntheticField() {
+    final hasType = config['type'] != null;
+    final hasOptions = config['options'] is List ||
+        config['value_labels'] is Map ||
+        config['options_source'] != null ||
+        config['endpoint'] != null;
+    if (!hasType && !hasOptions) return null;
+
+    final valueLabels = _extractInlineValueLabels(config);
+    return EntityField(
+      label: config['label']?.toString() ?? reference,
+      reference: reference,
+      type: config['type']?.toString() ?? 'select',
+      optionsSource: config['options_source']?.toString(),
+      valueLabels: valueLabels,
+    );
+  }
+
+  static Map<String, String>? _extractInlineValueLabels(
+    Map<String, dynamic> config,
+  ) {
+    final rawLabels = config['value_labels'] ?? config['valueLabels'];
+    if (rawLabels is Map && rawLabels.isNotEmpty) {
+      return rawLabels.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? k.toString()),
+      );
+    }
+    final rawOptions = config['options'];
+    if (rawOptions is List && rawOptions.isNotEmpty) {
+      final result = <String, String>{};
+      for (final item in rawOptions) {
+        if (item is Map) {
+          final val = item['value']?.toString();
+          if (val == null) continue;
+          result[val] = item['label']?.toString() ?? val;
+        }
+      }
+      if (result.isNotEmpty) return result;
+    }
+    return null;
+  }
 
   factory FilterOption.fromJson(dynamic json) {
     if (json is String) {

@@ -5,17 +5,30 @@ class Filter {
   final String value;
   final String? backendKey;
 
-  Filter({required this.reference, required this.value, this.backendKey});
+  /// Whether this filter should be appended to backend HTTP query parameters.
+  ///
+  /// Defaults to `true` for backward compatibility. Set to `false` for UI-only
+  /// or endpoint-routing filters.
+  final bool sendAsParam;
+
+  Filter({
+    required this.reference,
+    required this.value,
+    this.backendKey,
+    this.sendAsParam = true,
+  });
 
   Filter copyWith({
     String? reference,
     String? value,
     String? backendKey,
+    bool? sendAsParam,
   }) {
     return Filter(
       reference: reference ?? this.reference,
       value: value ?? this.value,
       backendKey: backendKey ?? this.backendKey,
+      sendAsParam: sendAsParam ?? this.sendAsParam,
     );
   }
 

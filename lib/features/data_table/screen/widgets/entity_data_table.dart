@@ -103,32 +103,13 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
   @override
   void initState() {
     super.initState();
-    _filters.addAll(widget.initialFilters);
-    for (final f in widget.entity.filters) {
-      if (_filters.any((filter) => filter.reference == f.reference)) {
-        continue;
-      }
-      final isAlwaysInclude = f.config['always_include'] == true ||
-          f.config['always_include'] == 'true';
-      final defaultValue = f.config['default']?.toString();
-      if (defaultValue != null || isAlwaysInclude) {
-        String? resolvedValue;
-        if (defaultValue == 'now') {
-          final field = widget.entity.getField(f.reference);
-          final format = field?.dateTimeFormat ?? 'yyyy-MM';
-          resolvedValue = DateFormat(format).format(DateTime.now());
-        } else {
-          resolvedValue = defaultValue ?? '';
-        }
-        _filters.add(
-          Filter(
-            reference: f.reference,
-            value: resolvedValue,
-            backendKey: f.config['backend_key']?.toString(),
-          ),
-        );
-      }
+    for (final initial in widget.initialFilters) {
+      final opt = _findFilterOption(initial.reference);
+      _filters.add(
+        opt != null ? initial.copyWith(sendAsParam: opt.sendAsParam) : initial,
+      );
     }
+    _reconcileConditionalFilters(isInitial: true);
     _initialPageOptions = PageOptions<Map<String, dynamic>>.empty(
       sortBy: widget.entity.paginationOption.sortBy,
       ascending: widget.entity.paginationOption.ascending,
@@ -136,7 +117,83 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
     _fetch(_initialPageOptions);
   }
 
-  void _fetch([PageOptions<Map<String, dynamic>>? pageOptions]) {
+  FilterOption? _findFilterOption(String reference) {
+    for (final f in widget.entity.filters) {
+      if (f.reference == reference) return f;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _buildFilterEvalScope() {
+    final activeFiltersMap = <String, dynamic>{};
+    for (final filterItem in _filters) {
+      activeFiltersMap[filterItem.reference] = filterItem.value;
+    }
+    return <String, dynamic>{
+      'filters': activeFiltersMap,
+      if (widget.parentData.isNotEmpty) 'parent': widget.parentData.last,
+      if (widget.parentData.isNotEmpty) 'parentData': widget.parentData,
+    };
+  }
+
+  Set<String> _visibleFilterReferences() {
+    final visible = <String>{};
+    final scope = _buildFilterEvalScope();
+    for (final f in widget.entity.filters) {
+      if (f.isVisible(scope)) {
+        visible.add(f.reference);
+      }
+    }
+    return visible;
+  }
+
+  String _resolveFilterDefaultValue(FilterOption f) {
+    final defaultValue = f.defaultValue;
+    if (defaultValue == 'now') {
+      final field = widget.entity.getField(f.reference);
+      final format = field?.dateTimeFormat ?? 'yyyy-MM';
+      return DateFormat(format).format(DateTime.now());
+    }
+    return defaultValue ?? '';
+  }
+
+  void _reconcileConditionalFilters({
+    bool isInitial = false,
+    Set<String> previouslyVisible = const {},
+  }) {
+    for (final f in widget.entity.filters) {
+      final scope = _buildFilterEvalScope();
+      final visible = f.isVisible(scope);
+      if (!visible) {
+        if (f.resetWhenHidden) {
+          _filters.removeWhere((item) => item.reference == f.reference);
+        }
+        continue;
+      }
+
+      final justBecameVisible =
+          !isInitial && !previouslyVisible.contains(f.reference);
+      final alreadyPresent =
+          _filters.any((item) => item.reference == f.reference);
+      if (!alreadyPresent &&
+          (isInitial || justBecameVisible) &&
+          (f.defaultValue != null || f.alwaysInclude)) {
+        _filters.add(
+          Filter(
+            reference: f.reference,
+            value: _resolveFilterDefaultValue(f),
+            backendKey: f.backendKey,
+            sendAsParam: f.sendAsParam,
+          ),
+        );
+      }
+    }
+  }
+
+  void _fetch([
+    PageOptions<Map<String, dynamic>>? pageOptions,
+    bool resetPage = false,
+  ]) {
     final readAll = widget.entity.backend.readAll;
     if (readAll == null) return;
 
@@ -147,9 +204,11 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
             filters: _filters,
             method: readAll.method,
             url: readAll.url,
+            urlVariants: readAll.urlVariants,
             mockEnabled: readAll.mockEnabled,
             mockData: readAll.mockData,
             parentData: widget.parentData,
+            resetPage: resetPage,
           ),
         );
   }
@@ -395,27 +454,24 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
     final filterWidgets = <Widget>[];
 
     if (widget.entity.filters.isNotEmpty) {
-      final activeFiltersMap = <String, dynamic>{};
-      for (final filterItem in _filters) {
-        activeFiltersMap[filterItem.reference] = filterItem.value;
-      }
+      final evalScope = _buildFilterEvalScope();
+      final activeFiltersMap =
+          (evalScope['filters'] as Map<String, dynamic>?) ?? const {};
       final scopeList = <Map<String, dynamic>>[
         activeFiltersMap,
         ...widget.parentData,
       ];
 
       for (final f in widget.entity.filters) {
+        if (!f.isVisible(evalScope)) continue;
         final fieldRef = f.reference;
-        final field = widget.entity.getField(fieldRef);
+        final field = widget.entity.getField(fieldRef) ?? f.toSyntheticField();
         if (field == null) continue;
 
         Filter? currentFilter;
         try {
           currentFilter = _filters.firstWhere((f) => f.reference == fieldRef);
         } catch (_) {}
-
-        final isAlwaysInclude = f.config['always_include'] == true ||
-            f.config['always_include'] == 'true';
 
         filterWidgets.add(
           InlineFilter(
@@ -427,8 +483,7 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
             onChanged: (val) => _onInlineFilterChanged(
               fieldRef,
               val,
-              backendKey: f.config['backend_key']?.toString(),
-              alwaysInclude: isAlwaysInclude,
+              filterOption: f,
             ),
           ),
         );
@@ -472,19 +527,42 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
   void _onInlineFilterChanged(
     String ref,
     String? val, {
-    String? backendKey,
-    bool alwaysInclude = false,
+    required FilterOption filterOption,
   }) {
+    final readAll = widget.entity.backend.readAll;
+    final prevScope = _buildFilterEvalScope();
+    final prevUrl = readAll?.resolveUrl(prevScope);
+    final previouslyVisible = _visibleFilterReferences();
+
     setState(() {
       _filters.removeWhere((f) => f.reference == ref);
       if (val != null && val.isNotEmpty) {
-        _filters
-            .add(Filter(reference: ref, value: val, backendKey: backendKey));
-      } else if (alwaysInclude) {
-        _filters.add(Filter(reference: ref, value: '', backendKey: backendKey));
+        _filters.add(
+          Filter(
+            reference: ref,
+            value: val,
+            backendKey: filterOption.backendKey,
+            sendAsParam: filterOption.sendAsParam,
+          ),
+        );
+      } else if (filterOption.alwaysInclude) {
+        _filters.add(
+          Filter(
+            reference: ref,
+            value: '',
+            backendKey: filterOption.backendKey,
+            sendAsParam: filterOption.sendAsParam,
+          ),
+        );
       }
+      _reconcileConditionalFilters(previouslyVisible: previouslyVisible);
     });
-    _fetch();
+
+    final nextScope = _buildFilterEvalScope();
+    final nextUrl = readAll?.resolveUrl(nextScope);
+    final endpointSwitched =
+        prevUrl != nextUrl || (nextUrl != null && nextUrl.contains('filters.'));
+    _fetch(null, filterOption.resetPageOnChange || endpointSwitched);
   }
 
   List<Widget> _buildActionRight(
@@ -503,8 +581,25 @@ class _MenuDataTableCustomState extends State<MenuDataTableCustom> {
         pageOptions: pageOptions,
         status: status,
         onFilterChanged: (filters) {
-          _filters = filters;
-          _fetch();
+          final previouslyVisible = _visibleFilterReferences();
+          final preservedRoutingFilters =
+              _filters.where((f) => !f.sendAsParam).toList();
+          setState(() {
+            _filters = [
+              ...preservedRoutingFilters,
+              ...filters.map((item) {
+                final opt = _findFilterOption(item.reference);
+                return opt != null
+                    ? item.copyWith(
+                        sendAsParam: opt.sendAsParam,
+                        backendKey: item.backendKey ?? opt.backendKey,
+                      )
+                    : item;
+              }),
+            ];
+            _reconcileConditionalFilters(previouslyVisible: previouslyVisible);
+          });
+          _fetch(null, true);
         },
         onRefresh: _fetch,
       ),
