@@ -852,10 +852,15 @@ extension ActionExecutionExtension on ActionD {
                   list,
                   fields,
                   entityFields: entity.fields,
+                  customHeaders: exportColumns?.map((e) => e.header).toList(),
                 );
                 saveFileNocode(bytes, '$name.xlsx');
               }
-              Toast(context).success('Export success');
+              if (context.mounted) {
+                try {
+                  Toast(context).success('Export success');
+                } catch (_) {}
+              }
             } else {
               Toast(context).fail(response.message ?? 'Export failed');
             }
