@@ -8,6 +8,7 @@ List<int> generalXlsxNoCode(
   List<Map<String, dynamic>> data,
   List<String> fields, {
   List<EntityField>? entityFields,
+  List<String>? customHeaders,
 }) {
   for (final field in fields) {
     if (data.isNotEmpty && !data[0].containsKey(field)) {
@@ -29,7 +30,14 @@ List<int> generalXlsxNoCode(
     excel.delete(defaultSheet);
   }
 
-  final headers = fields.map((e) => e.replaceAll('_', ' ').toUpperCase()).toList();
+  final headers = List<String>.generate(fields.length, (i) {
+    if (customHeaders != null &&
+        i < customHeaders.length &&
+        customHeaders[i].trim().isNotEmpty) {
+      return customHeaders[i];
+    }
+    return fields[i].replaceAll('_', ' ').toUpperCase();
+  });
   sheet.appendRow(headers.map((e) => TextCellValue(e)).toList());
   
   for (var row in data) {
