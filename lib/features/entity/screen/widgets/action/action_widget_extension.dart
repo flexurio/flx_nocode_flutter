@@ -48,6 +48,49 @@ extension ActionListWidgetExtension on List<ActionD> {
         .toList();
   }
 
+  /// Builds [ActionButtonItem] entries for View Detail from [ActionD] items,
+  /// applying the exact same permission and rule checks as row actions.
+  List<ActionButtonItem> buildDetailActionItems({
+    required EntityCustom entity,
+    required BuildContext context,
+    required JsonMap data,
+    required JsonList parentData,
+    bool? bypassPermission,
+    VoidCallback? onSuccessCallback,
+  }) {
+    final evalData = <String, dynamic>{
+      ...data,
+      if (parentData.isNotEmpty && !data.containsKey('parent'))
+        'parent': parentData.last,
+      if (parentData.isNotEmpty && !data.containsKey('parentData'))
+        'parentData': parentData,
+    };
+
+    return where((action) => action.isVisibleFor(
+          evalData,
+          parentData: parentData,
+          entity: entity,
+          bypassPermission: bypassPermission,
+        )).map((action) {
+      final resolvedColor =
+          action._parseColor(action.effectiveColor) ??
+              Theme.of(context).primaryColor;
+      final resolvedIcon = action.actionIcon(action) ?? Icons.bolt;
+      return ActionButtonItem(
+        color: resolvedColor,
+        icon: resolvedIcon,
+        label: action.name,
+        onPressed: () => action.executeSingle(
+          entity: entity,
+          context: context,
+          data: data,
+          parentData: parentData,
+          onSuccessCallback: onSuccessCallback,
+        ),
+      );
+    }).toList();
+  }
+
   List<Widget> buildButtonsMultiple({
     required EntityCustom entity,
     required BuildContext context,
@@ -190,7 +233,7 @@ extension ActionWidgetExtension on ActionD {
       // Visibility & capability access are evaluated synchronously by
       // AccessPolicyEvaluator (avoiding legacy async Hive permission lookup).
       permission: null,
-      iconColor: _parseColor(iconColor),
+      iconColor: _parseColor(effectiveColor),
       onPressed: () => executeSingle(
         entity: entity,
         context: context,
@@ -228,7 +271,7 @@ extension ActionWidgetExtension on ActionD {
       // AccessPolicyEvaluator (avoiding legacy async Hive permission lookup).
       permission: null,
       action: actionType,
-      iconColor: _parseColor(iconColor),
+      iconColor: _parseColor(effectiveColor),
       onPressed: () async {
         if (http == null && type != ActionType.showConfirmationDialog) {
           Toast(context).fail('No http data found');

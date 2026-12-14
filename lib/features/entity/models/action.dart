@@ -96,7 +96,21 @@ class ActionD extends HiveObject {
   final String? confirmTitle;
   final String? confirmMessage;
   final String? iconColor;
+  final String? color;
+  final String? variant;
+  final int? order;
+  final List<String> placements;
   final String? permission;
+
+  /// Effective color token/hex (`color` with fallback to `iconColor`).
+  String? get effectiveColor => color ?? iconColor;
+
+  /// Whether this action is configured to appear in View Detail.
+  bool get isDetailPlacement => placements.contains('detail');
+
+  /// Whether this action is configured to appear in table rows.
+  bool get isRowPlacement =>
+      placements.isEmpty ? !isMultiple : placements.contains('row');
   final List<String> permissions;
 
   // for success dialog with data
@@ -176,6 +190,10 @@ class ActionD extends HiveObject {
     this.confirmTitle,
     this.confirmMessage,
     this.iconColor,
+    this.color,
+    this.variant,
+    this.order,
+    this.placements = const [],
     this.permission,
     this.permissions = const [],
     this.successTitle,
@@ -232,6 +250,10 @@ class ActionD extends HiveObject {
     String? confirmTitle,
     String? confirmMessage,
     String? iconColor,
+    String? color,
+    String? variant,
+    int? order,
+    List<String>? placements,
     String? permission,
     List<String>? permissions,
     String? successTitle,
@@ -284,6 +306,10 @@ class ActionD extends HiveObject {
       confirmTitle: confirmTitle ?? this.confirmTitle,
       confirmMessage: confirmMessage ?? this.confirmMessage,
       iconColor: iconColor ?? this.iconColor,
+      color: color ?? this.color,
+      variant: variant ?? this.variant,
+      order: order ?? this.order,
+      placements: placements ?? this.placements,
       permission: permission ?? this.permission,
       permissions: permissions ?? this.permissions,
       successTitle: successTitle ?? this.successTitle,
@@ -362,6 +388,12 @@ class ActionD extends HiveObject {
       confirmTitle: json['confirm_title'],
       confirmMessage: json['confirm_message'],
       iconColor: json['icon_color'],
+      color: json['color']?.toString(),
+      variant: json['variant']?.toString(),
+      order: json['order'] is num ? (json['order'] as num).toInt() : null,
+      placements: json['placements'] is List
+          ? (json['placements'] as List).map((e) => e.toString()).toList()
+          : const [],
       permission: json['permission'] is String ? json['permission'] as String : null,
       permissions: AccessPolicyEvaluator.parsePermissionList(
         json['permissions'] ?? json['permission'],
@@ -438,6 +470,10 @@ class ActionD extends HiveObject {
       'confirm_title': confirmTitle,
       'confirm_message': confirmMessage,
       'icon_color': iconColor,
+      if (color != null) 'color': color,
+      if (variant != null) 'variant': variant,
+      if (order != null) 'order': order,
+      if (placements.isNotEmpty) 'placements': placements,
       'permission': permission,
       if (permissions.isNotEmpty) 'permissions': permissions,
       'success_title': successTitle,
@@ -511,7 +547,27 @@ extension ActionDListExtension on List<ActionD> {
       where((element) => element.isMultiple).toList();
 
   List<ActionD> get singleRow =>
-      where((element) => !element.isMultiple).toList();
+      where((element) => element.isRowPlacement && !element.isMultiple).toList();
+
+  /// Returns actions configured for View Detail, optionally inheriting legacy
+  /// single-row actions when [inheritRowActions] is true.
+  List<ActionD> detailActions({bool inheritRowActions = false}) {
+    final matched = where(
+      (element) =>
+          element.isDetailPlacement ||
+          (inheritRowActions &&
+              element.placements.isEmpty &&
+              !element.isMultiple),
+    ).toList();
+
+    matched.sort((a, b) {
+      if (a.order == null && b.order == null) return 0;
+      if (a.order == null) return 1;
+      if (b.order == null) return -1;
+      return a.order!.compareTo(b.order!);
+    });
+    return matched;
+  }
 }
 
 class VisibilityHttpD {

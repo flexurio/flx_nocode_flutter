@@ -30,6 +30,8 @@ import 'package:flx_nocode_flutter/features/data_table/screen/widgets/entity_dat
     as _flx_nocode_flutter_features_data_table_screen_widgets_entity_data_table_widgetbook;
 import 'package:flx_nocode_flutter/features/entity/screen/pages/entity_view_page.widgetbook.dart'
     as _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_widgetbook;
+import 'package:flx_nocode_flutter/features/entity/screen/pages/entity_view_page_detail_actions.widgetbook.dart'
+    as _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_detail_actions_widgetbook;
 import 'package:flx_nocode_flutter/features/entity/screen/widgets/action/confirmation_dialog.widgetbook.dart'
     as _flx_nocode_flutter_features_entity_screen_widgets_action_confirmation_dialog_widgetbook;
 import 'package:flx_nocode_flutter/features/entity/screen/widgets/action/electronic_signature_dialog.widgetbook.dart'
@@ -369,7 +371,13 @@ final directories = <_widgetbook.WidgetbookNode>[
                 builder:
                     _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_widgetbook
                         .buildEntityViewPageUseCase,
-              )
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'With Custom Detail Actions',
+                builder:
+                    _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_detail_actions_widgetbook
+                        .entityViewPageWithCustomDetailActions,
+              ),
             ],
           ),
           _widgetbook.WidgetbookComponent(
