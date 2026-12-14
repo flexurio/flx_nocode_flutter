@@ -21,6 +21,9 @@ The `ComponentTable` is a powerful component designed to display dynamic data fe
 | `show_refresh` | Boolean | No | Default `true`. Determines whether the "Refresh" button is displayed in the table header. Set to `false` to hide the refresh button (e.g. for review or summary tables). Also accepts `showRefresh` or `show_refresh_button`. |
 | `refresh_gap_top` | Double | No | Default `12.0`. Top margin/spacing above the "Refresh" button in pixels. Alias: `refreshGapTop`. |
 | `refresh_gap_bottom` | Double | No | Default `12.0`. Bottom margin/spacing below the "Refresh" button in pixels. Alias: `refreshGapBottom`. |
+| `freeze_first_column` | Boolean | No | Default `false`. If `true`, freezes the first column on the left during horizontal scrolling. |
+| `freeze_last_column` | Boolean | No | Default `false`. If `true`, freezes the last column (typically `Actions`) on the right during horizontal scrolling. |
+| `freezed_column` | Boolean / String | No | Shorthand to freeze first/last columns (`true`, `false`, `"first"`, `"last"`). Overridden by `freeze_first_column` / `freeze_last_column`. |
 | `visibilityCondition` | String | No | A logic expression to determine if the table should be visible. |
 | `events` | Object | No | A map of event listeners (e.g., `onLoad`). |
 

@@ -335,6 +335,8 @@ class _ComponentTableWidgetState extends State<_ComponentTableWidget> {
         width: widget.component.width,
         data: rows,
         columns: tableColumns,
+        freezeFirstColumn: widget.component.freezeFirstColumn,
+        freezeLastColumn: widget.component.freezeLastColumn,
       );
 
       final double gapTop = widget.component.refreshGapTop ?? 12.0;

@@ -72,6 +72,52 @@ void main() {
 
       expect(component.columns.isEmpty, true);
       expect(component.id, "empty_table");
+      expect(component.freezeFirstColumn, false);
+      expect(component.freezeLastColumn, false);
+    });
+
+    test('parses freeze_first_column and freeze_last_column', () {
+      final component = ComponentTable.fromMap({
+        'id': 'freeze_table',
+        'type': 'table',
+        'freeze_first_column': true,
+        'freeze_last_column': true,
+        'columns': [],
+      });
+
+      expect(component.freezeFirstColumn, true);
+      expect(component.freezeLastColumn, true);
+      expect(component.toMap()['freeze_first_column'], true);
+      expect(component.toMap()['freeze_last_column'], true);
+    });
+
+    test('parses freezed_column shorthand', () {
+      final lastOnly = ComponentTable.fromMap({
+        'id': 'freeze_last',
+        'type': 'table',
+        'freezed_column': 'last',
+        'columns': [],
+      });
+      expect(lastOnly.freezeFirstColumn, false);
+      expect(lastOnly.freezeLastColumn, true);
+
+      final firstOnly = ComponentTable.fromMap({
+        'id': 'freeze_first',
+        'type': 'table',
+        'freezed_column': 'first',
+        'columns': [],
+      });
+      expect(firstOnly.freezeFirstColumn, true);
+      expect(firstOnly.freezeLastColumn, false);
+
+      final both = ComponentTable.fromMap({
+        'id': 'freeze_both',
+        'type': 'table',
+        'freezed_column': true,
+        'columns': [],
+      });
+      expect(both.freezeFirstColumn, true);
+      expect(both.freezeLastColumn, true);
     });
   });
 }

@@ -11,6 +11,7 @@ import 'package:flx_nocode_flutter/features/print/presentation/widgets/pdf_previ
 import 'package:flx_nocode_flutter/features/print/presentation/widgets/print_filter_dialog.dart';
 import 'package:flx_nocode_flutter/flx_nocode_flutter.dart';
 import 'package:flx_nocode_flutter/src/app/model/filter.dart';
+import 'package:flx_nocode_flutter/src/app/util/safe_toast.dart';
 import 'package:flx_nocode_flutter/src/app/util/string.dart';
 import 'package:get/get.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -818,7 +819,7 @@ extension ActionExecutionExtension on ActionD {
               final list = rawList.cast<Map<String, dynamic>>().toList();
 
               if (list.isEmpty) {
-                Toast(context).notify('No data to export');
+                SafeToast.notify(context, 'No data to export');
                 return;
               }
 
@@ -852,12 +853,13 @@ extension ActionExecutionExtension on ActionD {
                   list,
                   fields,
                   entityFields: entity.fields,
+                  customHeaders: exportColumns?.map((e) => e.header).toList(),
                 );
                 saveFileNocode(bytes, '$name.xlsx');
               }
-              Toast(context).success('Export success');
+              SafeToast.success(context, 'Export success');
             } else {
-              Toast(context).fail(response.message ?? 'Export failed');
+              SafeToast.fail(context, response.message ?? 'Export failed');
             }
           },
         );
