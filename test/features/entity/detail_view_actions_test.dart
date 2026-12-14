@@ -1,3 +1,4 @@
+import 'package:flx_core_flutter/flx_core_flutter.dart';
 import 'package:flx_nocode_flutter/features/entity/models/action.dart';
 import 'package:flx_nocode_flutter/features/entity/models/entity.dart';
 import 'package:flx_nocode_flutter/features/entity/screen/widgets/action/action_widget_extension.dart';
@@ -136,6 +137,88 @@ void main() {
 
       expect(pendingCount, 1);
       expect(approvedCount, 0);
+    });
+  });
+
+  group('buildDetailModalButtons in CardForm', () {
+    testWidgets('renders custom action buttons alongside Edit & Delete in CardForm',
+        (tester) async {
+      final entity = EntityCustom.fromJson({
+        'id': 'invoice_tax',
+        'label': 'Invoice Tax',
+        'description': 'Invoice Tax',
+        'fields': [],
+        'backend': <String, dynamic>{},
+        'actions': [
+          {
+            'id': 'approve_tax',
+            'name': 'Approve',
+            'type': 'http',
+            'placements': ['row', 'detail'],
+            'order': 1,
+            'icon': 'check',
+            'color': '#16A34A',
+            'variant': 'filled',
+          },
+          {
+            'id': 'edit_tax',
+            'name': 'Edit',
+            'type': 'open_page',
+            'layout_form_id': 'edit_form',
+            'placements': ['row', 'detail'],
+            'order': 2,
+            'color': '#F59E0B',
+            'variant': 'filled',
+          },
+          {
+            'id': 'delete_tax',
+            'name': 'Delete',
+            'type': 'http',
+            'placements': ['row', 'detail'],
+            'order': 3,
+            'color': '#7F1D1D',
+            'variant': 'filled',
+          },
+        ],
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              final buttons =
+                  entity.actions.detailActions().buildDetailModalButtons(
+                        entity: entity,
+                        context: context,
+                        data: const {'id': 2, 'status': 'active'},
+                        parentData: const [],
+                        bypassPermission: true,
+                      );
+              return Scaffold(
+                body: CardForm(
+                  popup: true,
+                  title: 'View Invoice Tax',
+                  icon: Icons.edit_note,
+                  actions: [
+                    Flexible(
+                      child: Wrap(
+                        spacing: 10,
+                        children: buttons,
+                      ),
+                    ),
+                  ],
+                  child: const Text('ID: 2'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('View Invoice Tax'), findsOneWidget);
+      expect(find.text('Approve'), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
     });
   });
 }

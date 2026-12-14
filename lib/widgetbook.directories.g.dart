@@ -603,6 +603,12 @@ final directories = <_widgetbook.WidgetbookNode>[
                     _flx_nocode_flutter_features_layout_form_screen_widgets_popup_form_widgetbook
                         .singleFormPopupUseCase,
               ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'View Detail Modal (CardForm Custom Actions)',
+                builder:
+                    _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_detail_actions_widgetbook
+                        .cardFormViewDetailCustomActions,
+              ),
             ],
           )
         ],

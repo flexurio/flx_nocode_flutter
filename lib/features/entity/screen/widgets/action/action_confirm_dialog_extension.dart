@@ -17,7 +17,10 @@ extension ActionConfirmDialogExtension on ActionD {
       builder: (dialogCtx) {
         bool isProgress = false;
         return StatefulBuilder(builder: (ctx, setState) {
-          return CardConfirmation.action(
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: CardConfirmation.action(
             isProgress: isProgress,
             action: action,
             data: Entity.assetType,
@@ -43,6 +46,8 @@ extension ActionConfirmDialogExtension on ActionD {
                 }
               }
             },
+              ),
+            ),
           );
         });
       },

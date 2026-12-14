@@ -1,6 +1,6 @@
-# Custom Action Buttons di View Detail (`EntityViewPage`)
+# Custom Action Buttons di View Detail (`CardForm` Modal & `EntityViewPage`)
 
-`EntityViewPage` kini mendukung custom action buttons dari konfigurasi `actions` entity secara konsisten dengan action button pada row tabel (icon, warna, permission, dan conditional `rule`).
+Modal View Detail (`CardForm(popup: true)` pada `CreateForm`) dan halaman `EntityViewPage` mendukung custom action buttons dari konfigurasi `actions` entity secara konsisten dengan action button pada row tabel (icon, warna, varian tombol, permission, dan conditional `rule`).
 
 ## Canonical JSON Schema (`actions`)
 

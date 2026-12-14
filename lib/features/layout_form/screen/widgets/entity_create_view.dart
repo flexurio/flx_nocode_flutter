@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flx_core_flutter/flx_core_flutter.dart';
+import 'package:flx_nocode_flutter/features/entity/models/action.dart';
 import 'package:flx_nocode_flutter/features/entity/models/entity.dart';
+import 'package:flx_nocode_flutter/features/entity/screen/widgets/action/action_widget_extension.dart';
 
 import 'package:flx_nocode_flutter/features/layout_form/domain/extensions/layout_form_extensions.dart';
 import 'package:flx_nocode_flutter/features/layout_form/domain/popup_size_resolver.dart';
@@ -120,18 +122,7 @@ class CreateForm extends StatelessWidget {
                     width: resolvedPopupWidth,
                     title: controller.title,
                     icon: layoutForm.isHome ? Icons.home : Icons.edit_note,
-                    actions: (showSubmitButton ?? layoutForm.showSubmitButton)
-                        ? [
-                            Button.action(
-                              permission: null,
-                              isSecondary: true,
-                              onPressed: () => Navigator.pop(context),
-                              action: DataAction.cancel,
-                            ),
-                            const Gap(10),
-                            _buildButtonSubmit(context, controller, entityCtrl),
-                          ]
-                        : const [],
+                    actions: _buildPopupActions(context, controller, entityCtrl),
                     child: _buildFormContent(controller),
                   ),
                 )
@@ -218,6 +209,47 @@ class CreateForm extends StatelessWidget {
             },
           },
         ));
+  }
+
+  List<Widget> _buildPopupActions(
+    BuildContext context,
+    CreatePageController controller,
+    EntityController entityCtrl,
+  ) {
+    final detailButtons = entity.actions.detailActions().buildDetailModalButtons(
+      entity: entity,
+      context: context,
+      data: data ?? const {},
+      parentData: parentData,
+      onSuccessCallback: () => onSuccess(null),
+    );
+
+    final showSubmit = showSubmitButton ?? layoutForm.showSubmitButton;
+    final items = <Widget>[
+      ...detailButtons,
+      if (showSubmit) ...[
+        Button.action(
+          permission: null,
+          isSecondary: true,
+          onPressed: () => Navigator.pop(context),
+          action: DataAction.cancel,
+        ),
+        _buildButtonSubmit(context, controller, entityCtrl),
+      ],
+    ];
+
+    if (items.isEmpty) return const [];
+    return [
+      Flexible(
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 8,
+          children: items,
+        ),
+      ),
+    ];
   }
 
   List<Widget> _buildButtonActions(

@@ -91,6 +91,41 @@ extension ActionListWidgetExtension on List<ActionD> {
     }).toList();
   }
 
+  /// Builds modal action bar widgets for [CardForm] View Detail dialogs from
+  /// [ActionD] items, applying the same permission, rule, icon, and color
+  /// resolution as row actions.
+  List<Widget> buildDetailModalButtons({
+    required EntityCustom entity,
+    required BuildContext context,
+    required JsonMap data,
+    required JsonList parentData,
+    bool? bypassPermission,
+    VoidCallback? onSuccessCallback,
+  }) {
+    final evalData = <String, dynamic>{
+      ...data,
+      if (parentData.isNotEmpty && !data.containsKey('parent'))
+        'parent': parentData.last,
+      if (parentData.isNotEmpty && !data.containsKey('parentData'))
+        'parentData': parentData,
+    };
+
+    return where((action) => action.isVisibleFor(
+          evalData,
+          parentData: parentData,
+          entity: entity,
+          bypassPermission: bypassPermission,
+        )).map((action) {
+      return action.buildDetailModalButton(
+        entity: entity,
+        context: context,
+        data: data,
+        parentData: parentData,
+        onSuccessCallback: onSuccessCallback,
+      );
+    }).toList();
+  }
+
   List<Widget> buildButtonsMultiple({
     required EntityCustom entity,
     required BuildContext context,
@@ -193,6 +228,7 @@ extension ActionWidgetExtension on ActionD {
     return button;
   }
 
+
   IconData? actionIcon(ActionD action) {
     if (action.icon != null) {
       return getIconByName(action.icon);
@@ -254,6 +290,7 @@ extension ActionWidgetExtension on ActionD {
     return button;
   }
 
+
   Widget buttonMultiple(
     EntityCustom entity,
     BuildContext context,
@@ -310,6 +347,87 @@ extension ActionWidgetExtension on ActionD {
       return ActionVisibilityWrapper(
         action: this,
         data: data.isNotEmpty ? data.first : {},
+        child: button,
+      );
+    }
+    return button;
+  }
+
+  /// Renders an individual [ActionD] button for the bottom action bar of a
+  /// View Detail modal ([CardForm]), respecting `icon`, `color`, `variant`, and
+  /// `visibilityHttp`.
+  Widget buildDetailModalButton({
+    required EntityCustom entity,
+    required BuildContext context,
+    required JsonMap data,
+    required JsonList parentData,
+    VoidCallback? onSuccessCallback,
+  }) {
+    final resolvedColor =
+        _parseColor(effectiveColor) ?? Theme.of(context).primaryColor;
+    final resolvedIcon = actionIcon(this);
+    void onPressed() => executeSingle(
+          entity: entity,
+          context: context,
+          data: data,
+          parentData: parentData,
+          onSuccessCallback: onSuccessCallback,
+        );
+
+    final Widget button;
+    if (variant == 'light' || variant == 'tonal') {
+      button = LightButton(
+        title: name,
+        permission: null,
+        iconColor: resolvedColor,
+        iconOverride: resolvedIcon,
+        onPressed: onPressed,
+      );
+    } else if (variant == 'outlined') {
+      final style = OutlinedButton.styleFrom(
+        foregroundColor: resolvedColor,
+        side: BorderSide(color: resolvedColor),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      );
+      button = resolvedIcon != null
+          ? OutlinedButton.icon(
+              onPressed: onPressed,
+              style: style,
+              icon: Icon(resolvedIcon, size: 18),
+              label: Text(name),
+            )
+          : OutlinedButton(
+              onPressed: onPressed,
+              style: style,
+              child: Text(name),
+            );
+    } else {
+      final style = ElevatedButton.styleFrom(
+        backgroundColor: resolvedColor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      );
+      button = resolvedIcon != null
+          ? ElevatedButton.icon(
+              onPressed: onPressed,
+              style: style,
+              icon: Icon(resolvedIcon, size: 18),
+              label: Text(name),
+            )
+          : ElevatedButton(
+              onPressed: onPressed,
+              style: style,
+              child: Text(name),
+            );
+    }
+
+    if (visibilityHttp != null) {
+      return ActionVisibilityWrapper(
+        action: this,
+        data: data,
         child: button,
       );
     }
