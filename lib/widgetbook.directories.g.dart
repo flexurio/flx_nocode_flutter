@@ -28,6 +28,8 @@ import 'package:flx_nocode_flutter/features/component/screen/widgets/symbol_pick
     as _flx_nocode_flutter_features_component_screen_widgets_symbol_picker_dialog_widgetbook;
 import 'package:flx_nocode_flutter/features/data_table/screen/widgets/entity_data_table.widgetbook.dart'
     as _flx_nocode_flutter_features_data_table_screen_widgets_entity_data_table_widgetbook;
+import 'package:flx_nocode_flutter/features/data_table/screen/widgets/inline_filter.widgetbook.dart'
+    as _flx_nocode_flutter_features_data_table_screen_widgets_inline_filter_widgetbook;
 import 'package:flx_nocode_flutter/features/entity/screen/pages/entity_view_page.widgetbook.dart'
     as _flx_nocode_flutter_features_entity_screen_pages_entity_view_page_widgetbook;
 import 'package:flx_nocode_flutter/features/entity/screen/pages/entity_view_page_detail_actions.widgetbook.dart'
@@ -657,6 +659,43 @@ final directories = <_widgetbook.WidgetbookNode>[
                 _flx_nocode_flutter_features_print_presentation_usecases_product_catalog_print_widgetbook
                     .buildProductCatalogTableUseCase,
           ),
+        ],
+      )
+    ],
+  ),
+  _widgetbook.WidgetbookFolder(
+    name: 'features',
+    children: [
+      _widgetbook.WidgetbookFolder(
+        name: 'data_table',
+        children: [
+          _widgetbook.WidgetbookFolder(
+            name: 'screen',
+            children: [
+              _widgetbook.WidgetbookFolder(
+                name: 'widgets',
+                children: [
+                  _widgetbook.WidgetbookComponent(
+                    name: 'InlineFilter',
+                    useCases: [
+                      _widgetbook.WidgetbookUseCase(
+                        name: 'Text Input (Clearable)',
+                        builder:
+                            _flx_nocode_flutter_features_data_table_screen_widgets_inline_filter_widgetbook
+                                .inlineFilterTextClearable,
+                      ),
+                      _widgetbook.WidgetbookUseCase(
+                        name: 'Year Month (Clearable)',
+                        builder:
+                            _flx_nocode_flutter_features_data_table_screen_widgets_inline_filter_widgetbook
+                                .inlineFilterYearMonthClearable,
+                      ),
+                    ],
+                  )
+                ],
+              )
+            ],
+          )
         ],
       )
     ],
