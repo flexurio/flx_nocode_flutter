@@ -91,7 +91,13 @@ void main() {
         ),
       );
 
-      final clearBtn = find.byKey(const Key('inline_filter_clear_button'));
+      final clearBtn = find.byWidgetPredicate(
+        (w) =>
+            w is Icon &&
+            (w.icon == Icons.close ||
+                w.icon == Icons.clear ||
+                w.icon == Icons.close_rounded),
+      );
       expect(clearBtn, findsOneWidget);
 
       await tester.tap(clearBtn);
@@ -122,7 +128,13 @@ void main() {
       );
 
       expect(
-        find.byKey(const Key('inline_filter_clear_button')),
+        find.byWidgetPredicate(
+          (w) =>
+              w is Icon &&
+              (w.icon == Icons.close ||
+                  w.icon == Icons.clear ||
+                  w.icon == Icons.close_rounded),
+        ),
         findsNothing,
       );
     });

@@ -250,17 +250,15 @@ class _InlineFilterState extends State<InlineFilter> {
           ),
         );
       } else if (mode == 'year_month') {
-        return _buildClearableDateWrapper(
-          hasValue: _selectedDate != null,
-          clearable: config.clearable,
-          onClear: () => _onDateChanged(null, dateFormat),
-          width: config.width,
-          child: DropDownSmallYearMonth(
-            labelText: displayLabel,
-            initialValue: _selectedDate,
-            onChanged: (date) => _onDateChanged(date, dateFormat),
-          ),
+        final w = DropDownSmallYearMonth(
+          labelText: displayLabel,
+          initialValue: _selectedDate,
+          onClear: (config.clearable && _selectedDate != null)
+              ? () => _onDateChanged(null, dateFormat)
+              : null,
+          onChanged: (date) => _onDateChanged(date, dateFormat),
         );
+        return config.width != null ? SizedBox(width: config.width, child: w) : w;
       } else if (mode == 'year') {
         return _buildClearableDateWrapper(
           hasValue: _selectedDate != null,
