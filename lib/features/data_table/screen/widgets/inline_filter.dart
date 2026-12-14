@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flx_core_flutter/flx_core_flutter.dart';
+import 'package:flx_nocode_flutter/features/data_table/models/inline_filter_config.dart';
 import 'package:flx_nocode_flutter/features/field/domain/extensions/entity_field_extensions.dart';
 import 'package:flx_nocode_flutter/features/field/models/field.dart';
 import 'package:flutter/material.dart';
@@ -161,82 +162,162 @@ class _InlineFilterState extends State<InlineFilter> {
     }
   }
 
+  InlineFilterConfig get _config => InlineFilterConfig.fromJson(widget.config);
+
+  void _clearDateRange() {
+    setState(() {
+      _selectedDateRange = null;
+    });
+    widget.onChanged(null);
+  }
+
+  void _clearText() {
+    _debounce?.cancel();
+    setState(() {
+      _controller.clear();
+    });
+    widget.onChanged(null);
+  }
+
+  Widget _buildClearableDateWrapper({
+    required Widget child,
+    required bool hasValue,
+    required bool clearable,
+    required VoidCallback onClear,
+    double? width,
+  }) {
+    final content = Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        child,
+        if (clearable && hasValue)
+          Positioned(
+            right: 4,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('inline_filter_clear_button'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: onClear,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: Theme.of(context).hintColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    if (width != null) {
+      return SizedBox(width: width, child: content);
+    }
+    return content;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final config = _config;
     final border = OutlineInputBorder(
       borderSide: BorderSide(color: theme.dividerColor),
       borderRadius: BorderRadius.circular(8),
     );
 
+    final displayLabel = config.label ?? widget.field.label;
+
     // Handle Date Type
-    if (widget.field.isDateTime || widget.field.type == 'date') {
-      final mode = widget.config['mode'] ?? 'date_range';
+    if (config.type == 'date' ||
+        (config.type == null &&
+            (widget.field.isDateTime || widget.field.type == 'date'))) {
+      final mode = config.mode ?? 'date_range';
+      final dateFormat = config.format ?? widget.field.dateTimeFormat;
 
       if (mode == 'date_range') {
-        return DropDownSmallDateRange(
-          labelText: widget.field.label,
-          onChanged: _onDateRangeChanged,
-          initialValue: _selectedDateRange,
+        final hasValue = _selectedDateRange?.startDate != null;
+        return _buildClearableDateWrapper(
+          hasValue: hasValue,
+          clearable: config.clearable,
+          onClear: _clearDateRange,
+          width: config.width,
+          child: DropDownSmallDateRange(
+            labelText: displayLabel,
+            onChanged: _onDateRangeChanged,
+            initialValue: _selectedDateRange,
+          ),
         );
       } else if (mode == 'year_month') {
-        return DropDownSmallYearMonth(
-          labelText: widget.field.label,
-          initialValue: _selectedDate,
-          onChanged: (date) => _onDateChanged(date, widget.field.dateTimeFormat),
+        return _buildClearableDateWrapper(
+          hasValue: _selectedDate != null,
+          clearable: config.clearable,
+          onClear: () => _onDateChanged(null, dateFormat),
+          width: config.width,
+          child: DropDownSmallYearMonth(
+            labelText: displayLabel,
+            initialValue: _selectedDate,
+            onChanged: (date) => _onDateChanged(date, dateFormat),
+          ),
         );
       } else if (mode == 'year') {
-        return DropDownSmallYearPicker(
-          labelText: widget.field.label,
-          initialValue: _selectedDate?.year,
-          onChanged: (year) => _onDateChanged(DateTime(year), 'yyyy'),
+        return _buildClearableDateWrapper(
+          hasValue: _selectedDate != null,
+          clearable: config.clearable,
+          onClear: () => _onDateChanged(null, 'yyyy'),
+          width: config.width,
+          child: DropDownSmallYearPicker(
+            labelText: displayLabel,
+            initialValue: _selectedDate?.year,
+            onChanged: (year) => _onDateChanged(DateTime(year), 'yyyy'),
+          ),
         );
       } else {
         // Single date
-        return DropDownSmallDate(
-          labelText: widget.field.label,
-          initialValue: _selectedDate,
-          onChanged: (date) => _onDateChanged(date, 'yyyy-MM-dd'),
+        return _buildClearableDateWrapper(
+          hasValue: _selectedDate != null,
+          clearable: config.clearable,
+          onClear: () => _onDateChanged(null, 'yyyy-MM-dd'),
+          width: config.width,
+          child: DropDownSmallDate(
+            labelText: displayLabel,
+            initialValue: _selectedDate,
+            onChanged: (date) => _onDateChanged(date, 'yyyy-MM-dd'),
+          ),
         );
       }
     }
 
     // Handle Dropdown Type
-    final filterType = widget.config['type']?.toString();
-    final hasInlineValueLabels = widget.config['value_labels'] is Map ||
-        widget.config['valueLabels'] is Map ||
-        widget.config['options'] is List;
-    final isSelect = widget.field.type == 'select' ||
-        filterType == 'select' ||
+    final filterType = config.type;
+    final hasInlineValueLabels = config.valueLabels != null;
+    final isSelect = filterType == 'select' ||
         filterType == 'dropdown' ||
-        widget.config['options_source'] != null ||
-        widget.config['endpoint'] != null ||
-        hasInlineValueLabels ||
-        (widget.field.hasValueLabels && filterType != 'text');
-
-    final displayLabel = widget.config['label']?.toString().isNotEmpty == true
-        ? widget.config['label'].toString()
-        : widget.field.label;
+        (filterType == null &&
+            (widget.field.type == 'select' ||
+                config.optionsSource != null ||
+                config.endpoint != null ||
+                hasInlineValueLabels ||
+                widget.field.hasValueLabels));
 
     if (isSelect) {
-      final optionsSource = widget.config['options_source']?.toString() ??
-          (widget.config['endpoint'] != null
-              ? 'backend.${widget.config['endpoint']}'
+      final optionsSource = config.optionsSource ??
+          (config.endpoint != null
+              ? 'backend.${config.endpoint}'
               : (widget.field.optionsSource ??
                   (widget.field.effectiveDisplaySource != null
                       ? 'backend.${widget.field.effectiveDisplaySource!.effectivePath.replaceFirst('/', '')}({${widget.field.effectiveDisplaySource!.key}}:${widget.field.effectiveDisplaySource!.label})'
                       : null)));
 
-      final inlineValueLabels = _extractInlineValueLabels(widget.config);
       final selectField = widget.field.copyWith(
         type: 'select',
         optionsSource: optionsSource,
-        valueLabels: inlineValueLabels ?? widget.field.valueLabels,
+        valueLabels: config.valueLabels ?? widget.field.valueLabels,
       );
 
-      final width = (widget.config['width'] as num?)?.toDouble() ?? 240.0;
-      final clearable = widget.config['clearable'] != false &&
-          widget.config['clearable'] != 'false';
+      final width = config.width ?? 240.0;
 
       return SizedBox(
         width: width,
@@ -246,7 +327,7 @@ class _InlineFilterState extends State<InlineFilter> {
           label: displayLabel,
           isRequired: false,
           isSmall: true,
-          showClearButton: clearable,
+          showClearButton: config.clearable,
           itemAsString: (id, label) => '$label',
           initialValue: (widget.initialValue != null &&
                   widget.initialValue!.isNotEmpty)
@@ -262,10 +343,13 @@ class _InlineFilterState extends State<InlineFilter> {
     // Default Text Input
     return SizedBox(
       height: 40,
-      width: 200,
+      width: config.width ?? 200,
       child: TextField(
         controller: _controller,
-        onChanged: _onSearchChanged,
+        onChanged: (val) {
+          setState(() {});
+          _onSearchChanged(val);
+        },
         style: theme.textTheme.bodyMedium,
         decoration: InputDecoration(
           hintText: displayLabel,
@@ -286,32 +370,17 @@ class _InlineFilterState extends State<InlineFilter> {
             size: 18,
             color: theme.hintColor,
           ),
+          suffixIcon: (config.clearable && _controller.text.isNotEmpty)
+              ? IconButton(
+                  key: const Key('inline_filter_clear_button'),
+                  icon: Icon(Icons.close, size: 16, color: theme.hintColor),
+                  onPressed: _clearText,
+                )
+              : null,
           filled: true,
           fillColor: theme.cardColor,
         ),
       ),
     );
-  }
-
-  Map<String, String>? _extractInlineValueLabels(Map<String, dynamic> config) {
-    final rawLabels = config['value_labels'] ?? config['valueLabels'];
-    if (rawLabels is Map && rawLabels.isNotEmpty) {
-      return rawLabels.map(
-        (k, v) => MapEntry(k.toString(), v?.toString() ?? k.toString()),
-      );
-    }
-    final rawOptions = config['options'];
-    if (rawOptions is List && rawOptions.isNotEmpty) {
-      final result = <String, String>{};
-      for (final item in rawOptions) {
-        if (item is Map) {
-          final val = item['value']?.toString();
-          if (val == null) continue;
-          result[val] = item['label']?.toString() ?? val;
-        }
-      }
-      if (result.isNotEmpty) return result;
-    }
-    return null;
   }
 }
