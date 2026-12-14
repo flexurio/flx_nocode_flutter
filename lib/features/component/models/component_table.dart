@@ -59,6 +59,8 @@ class ComponentTable extends Component {
     this.showRefresh = true,
     this.refreshGapTop,
     this.refreshGapBottom,
+    this.freezeFirstColumn = false,
+    this.freezeLastColumn = false,
     super.visibilityCondition,
     super.events = const {},
   }) : super(type: 'table');
@@ -135,6 +137,43 @@ class ComponentTable extends Component {
   /// **JSON keys**: `"refresh_gap_bottom"` or `"refreshGapBottom"`.
   final double? refreshGapBottom;
 
+  /// Whether to freeze the first column on the left during horizontal scrolling.
+  ///
+  /// Defaults to `false`.
+  /// **JSON keys**: `"freeze_first_column"`, `"freezed_first_column"`, or `"freezed_column"`.
+  final bool freezeFirstColumn;
+
+  /// Whether to freeze the last column (typically Actions) on the right during horizontal scrolling.
+  ///
+  /// Defaults to `false`.
+  /// **JSON keys**: `"freeze_last_column"`, `"freezed_last_column"`, or `"freezed_column"`.
+  final bool freezeLastColumn;
+
+  static bool _parseFreezeColumn(
+    Map<String, dynamic> map, {
+    required String key,
+    required String aliasKey,
+    required String excludedValue,
+    required String excludedAltValue,
+  }) {
+    if (map.containsKey(key)) {
+      return map[key] == true;
+    }
+    if (map.containsKey(aliasKey)) {
+      return map[aliasKey] == true;
+    }
+    if (map.containsKey('freezed_column')) {
+      final val = map['freezed_column'];
+      if (val is bool) return val;
+      if (val is String) {
+        if (val == 'none' || val == 'false') return false;
+        if (val == excludedValue || val == excludedAltValue) return false;
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Creates a [ComponentTable] instance from a JSON-compatible map.
   ///
   /// ### Expected Structure
@@ -190,6 +229,20 @@ class ComponentTable extends Component {
       refreshGapBottom: (map['refresh_gap_bottom'] ?? map['refreshGapBottom']) != null
           ? double.tryParse((map['refresh_gap_bottom'] ?? map['refreshGapBottom']).toString())
           : null,
+      freezeFirstColumn: _parseFreezeColumn(
+        map,
+        key: 'freeze_first_column',
+        aliasKey: 'freezed_first_column',
+        excludedValue: 'last',
+        excludedAltValue: 'last_only',
+      ),
+      freezeLastColumn: _parseFreezeColumn(
+        map,
+        key: 'freeze_last_column',
+        aliasKey: 'freezed_last_column',
+        excludedValue: 'first',
+        excludedAltValue: 'first_only',
+      ),
       visibilityCondition: map['visibilityCondition']?.toString(),
       events: map['events'] as Map<String, dynamic>? ?? const {},
     );
@@ -230,6 +283,8 @@ class ComponentTable extends Component {
         'show_refresh': showRefresh,
         if (refreshGapTop != null) 'refresh_gap_top': refreshGapTop,
         if (refreshGapBottom != null) 'refresh_gap_bottom': refreshGapBottom,
+        if (freezeFirstColumn) 'freeze_first_column': freezeFirstColumn,
+        if (freezeLastColumn) 'freeze_last_column': freezeLastColumn,
       };
 
   /// Returns a dummy [EntityCustom] that represents this table.
