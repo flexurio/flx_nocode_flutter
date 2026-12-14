@@ -247,6 +247,13 @@ class EntityViewPage extends StatelessWidget {
                 data: data,
               );
             }),
+      ...entity.actions.detailActions().buildDetailActionItems(
+            entity: entity,
+            context: context,
+            data: data,
+            parentData: parentData,
+            onSuccessCallback: () => onRefresh(context),
+          ),
       ...BackendOther.buildButton(
         events: entity.backend.others,
         context: context,
