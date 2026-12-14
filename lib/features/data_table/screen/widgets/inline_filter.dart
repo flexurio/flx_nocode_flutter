@@ -186,30 +186,29 @@ class _InlineFilterState extends State<InlineFilter> {
     required VoidCallback onClear,
     double? width,
   }) {
-    final content = Stack(
-      alignment: Alignment.centerRight,
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        child,
-        if (clearable && hasValue)
-          Positioned(
-            right: 4,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('inline_filter_clear_button'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: onClear,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.close,
-                    size: 16,
-                    color: Theme.of(context).hintColor,
-                  ),
+        Flexible(child: child),
+        if (clearable && hasValue) ...[
+          const SizedBox(width: 4),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('inline_filter_clear_button'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: onClear,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.close,
+                  size: 16,
+                  color: Theme.of(context).hintColor,
                 ),
               ),
             ),
           ),
+        ],
       ],
     );
 
