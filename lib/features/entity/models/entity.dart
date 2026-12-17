@@ -275,49 +275,16 @@ class EntityCustom extends HiveObject {
     return list;
   }
 
-  /// Resolves the effective badges to render, falling back gracefully to context non-table fields if none configured.
+  /// Resolves the effective badges to render.
+  ///
+  /// Only explicitly configured badges (`badges` on the entity or `is_badge: true`
+  /// on fields) are returned; when none are configured, no badges are shown.
   List<EntityBadgeConfig> getEffectiveBadges({
     List<Filter> filters = const [],
     List<Map<String, dynamic>> parentData = const [],
     List<Map<String, dynamic>>? rowData,
   }) {
-    final explicit = resolvedBadges;
-    if (explicit.isNotEmpty) return explicit;
-
-    // Fallback: detect context filters/parentData for fields not in layoutTable
-    final fallbackList = <EntityBadgeConfig>[];
-    final routingFilterRefs = this
-        .filters
-        .where((opt) => !opt.sendAsParam)
-        .map((opt) => opt.reference)
-        .toSet();
-    for (final field in fields) {
-      final ref = field.reference;
-      if (layoutTable.containsKey(ref) || routingFilterRefs.contains(ref)) {
-        continue;
-      }
-
-      final hasFilter = filters.any(
-        (f) => f.sendAsParam && f.reference == ref && f.value.isNotEmpty,
-      );
-      final hasParent = parentData.isNotEmpty &&
-          parentData.last[ref] != null &&
-          parentData.last[ref].toString().isNotEmpty;
-      final hasUniformRow = rowData != null &&
-          rowData.isNotEmpty &&
-          rowData.first[ref] != null &&
-          rowData.every(
-              (r) => r[ref]?.toString() == rowData.first[ref]?.toString());
-
-      if (hasFilter || hasParent || hasUniformRow) {
-        fallbackList.add(EntityBadgeConfig(
-          reference: ref,
-          label: field.label,
-          icon: field.iconName,
-        ));
-      }
-    }
-    return fallbackList;
+    return resolvedBadges;
   }
 
   /// Creates a copy of this [EntityCustom] instance with the given fields replaced.
