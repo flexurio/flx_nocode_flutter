@@ -13,7 +13,7 @@ class PdfInterpolationUtils {
       final result = <String, dynamic>{};
       for (final entry in template.entries) {
         final key = entry.key.toString();
-        if (key == 'visible_if') {
+        if (key == 'visible_if' || key == 'filter') {
           // Preserve Rule objects untouched for PdfVisibilityUtils.
           result[key] = entry.value;
         } else {
@@ -66,6 +66,7 @@ class PdfInterpolationUtils {
         final key = entry.key.toString();
         if (preserveTemplates &&
             (key == 'visible_if' ||
+                key == 'filter' ||
                 (isDynamicTable && key == 'body') ||
                 (isGrid && key == 'item_template'))) {
           result[key] = entry.value;

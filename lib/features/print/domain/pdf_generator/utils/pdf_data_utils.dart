@@ -108,9 +108,20 @@ class PdfDataUtils {
               contextData.addAll(Map<String, dynamic>.from(resData));
               // If the map has a 'data' field which is a list, also make it available as 'data'
               if (resData['data'] is List) {
-                contextData['data'] = resData['data'];
+                final dataList = resData['data'] as List;
+                contextData['data'] = dataList;
                 // Also inject into the component itself so it can be used for dynamic rows
-                json['data'] = resData['data'];
+                json['data'] = dataList;
+                // Non-destructively backfill missing/null top-level fields from a single-row header query
+                if (dataList.length == 1 && dataList.first is Map) {
+                  for (final entry in (dataList.first as Map).entries) {
+                    final k = entry.key.toString();
+                    if (k == 'data' || k == 'sources') continue;
+                    if (!contextData.containsKey(k) || contextData[k] == null) {
+                      contextData[k] = entry.value;
+                    }
+                  }
+                }
               }
             } else if (resData is List) {
               contextData['data'] = resData;
