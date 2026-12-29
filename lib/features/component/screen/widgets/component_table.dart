@@ -264,7 +264,14 @@ class _ComponentTableWidgetState extends State<_ComponentTableWidget> {
                     "columnBody": c.body,
                     "entity": widget.data['entity'] ?? controller.tableEntity,
                     "tableEntity": controller.tableEntity,
-                    "_on_success_callback": () => controller.loadData(),
+                    "_on_success_callback": () {
+                      controller.loadData();
+                      final parentOnSuccess =
+                          widget.data['_on_success_callback'];
+                      if (parentOnSuccess is VoidCallback) {
+                        parentOnSuccess();
+                      }
+                    },
                     "onRowChanged": (newData) =>
                         controller.onRowChanged(index, newData),
                   },
@@ -313,7 +320,14 @@ class _ComponentTableWidgetState extends State<_ComponentTableWidget> {
                   context: context,
                   data: row,
                   parentData: parentData,
-                  onSuccessCallback: () => controller.loadData(),
+                  onSuccessCallback: () {
+                    controller.loadData();
+                    final parentOnSuccess =
+                        widget.data['_on_success_callback'];
+                    if (parentOnSuccess is VoidCallback) {
+                      parentOnSuccess();
+                    }
+                  },
                 ),
               );
             },
