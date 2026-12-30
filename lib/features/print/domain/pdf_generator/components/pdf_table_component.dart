@@ -1,8 +1,17 @@
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/models/pdf_component_model.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import '../utils/pdf_interpolation_utils.dart';
 import '../models/pdf_table_model.dart';
+import '../utils/pdf_data_utils.dart';
+import '../utils/pdf_interpolation_utils.dart';
+import '../utils/pdf_visibility_utils.dart';
+
+typedef PdfTableChildBuilder = pw.Widget Function(
+  Map<String, dynamic> comp,
+  String defaultUnit,
+  Map<String, pw.ImageProvider> imageCache, {
+  Map<String, dynamic>? contextData,
+});
 
 class PdfTableComponent {
   static pw.Widget build(
@@ -10,8 +19,10 @@ class PdfTableComponent {
     String defaultUnit,
     Map<String, pw.ImageProvider> imageCache,
     Function(Map<String, dynamic>, String, Map<String, pw.ImageProvider>)
-        buildRawChild,
-  ) {
+        buildRawChild, {
+    PdfTableChildBuilder? buildRawChildWithContext,
+    Map<String, dynamic> rootContext = const {},
+  }) {
     final model = PdfTableModel.fromJson(comp, defaultUnit);
 
     // Derive column widths from any available configs
@@ -23,16 +34,38 @@ class PdfTableComponent {
           ? model.header.first
           : model.header.cast<PdfTableColumnModel>();
     } else if (model.body.isNotEmpty) {
-      refConfigs = model.body.first is List
-          ? model.body.first
-          : model.body.cast<PdfTableColumnModel>();
+      final firstBody = model.body.first;
+      if (firstBody is PdfTableStaticRowModel) {
+        refConfigs = firstBody.cells;
+      } else if (firstBody is List) {
+        refConfigs = firstBody.cast<PdfTableColumnModel>();
+      } else {
+        refConfigs = model.body.cast<PdfTableColumnModel>();
+      }
     }
 
-    if (refConfigs != null) {
-      for (var i = 0; i < refConfigs.length; i++) {
-        final flex = refConfigs[i].flex;
-        if (flex != null) {
-          columnWidths[i] = pw.FlexColumnWidth(flex);
+    final hasExplicitWidth = comp['paginate'] == true &&
+        model.widthPt != null &&
+        model.widthPt! > 0;
+    if (refConfigs != null && refConfigs.isNotEmpty) {
+      if (hasExplicitWidth) {
+        double totalFlex = 0;
+        for (final col in refConfigs) {
+          totalFlex += (col.flex != null && col.flex! > 0) ? col.flex! : 1.0;
+        }
+        for (var i = 0; i < refConfigs.length; i++) {
+          final f = (refConfigs[i].flex != null && refConfigs[i].flex! > 0)
+              ? refConfigs[i].flex!
+              : 1.0;
+          columnWidths[i] =
+              pw.FixedColumnWidth(model.widthPt! * (f / totalFlex));
+        }
+      } else {
+        for (var i = 0; i < refConfigs.length; i++) {
+          final flex = refConfigs[i].flex;
+          if (flex != null) {
+            columnWidths[i] = pw.FlexColumnWidth(flex);
+          }
         }
       }
     }
@@ -41,11 +74,14 @@ class PdfTableComponent {
     final cellPadding = model.cellPadding ?? const pw.EdgeInsets.all(4);
 
     // Helper to render a single row of column models
-    pw.TableRow buildRow(List<PdfTableColumnModel> configs,
-        {PdfColor? bgColor,
-        PdfColor? textColor,
-        Map<String, dynamic>? rowContext,
-        bool repeat = false}) {
+    pw.TableRow buildRow(
+      List<PdfTableColumnModel> configs, {
+      PdfColor? bgColor,
+      PdfColor? textColor,
+      Map<String, dynamic>? rowContext,
+      bool repeat = false,
+    }) {
+      final effectiveContext = rowContext ?? rootContext;
       return pw.TableRow(
         repeat: repeat,
         decoration: pw.BoxDecoration(color: bgColor),
@@ -55,9 +91,10 @@ class PdfTableComponent {
           // Interpolate if we have context (body rows)
           if (rowContext != null) {
             final interpolated = PdfInterpolationUtils.interpolate(
-                cellContent.rawJson, rowContext);
-            cellContent = cellContent
-                .copyWithInterpolatedJson(interpolated);
+              cellContent.rawJson,
+              rowContext,
+            );
+            cellContent = cellContent.copyWithInterpolatedJson(interpolated);
 
             if (config.templates != null || config.template != null) {
               PdfComponentModel? selectedTemplate;
@@ -70,9 +107,11 @@ class PdfTableComponent {
               }
               if (selectedTemplate != null) {
                 final interpolatedTemplate = PdfInterpolationUtils.interpolate(
-                    selectedTemplate.rawJson, rowContext);
-                cellContent = selectedTemplate.copyWithInterpolatedJson(
-                    interpolatedTemplate);
+                  selectedTemplate.rawJson,
+                  rowContext,
+                );
+                cellContent = selectedTemplate
+                    .copyWithInterpolatedJson(interpolatedTemplate);
               }
             }
           }
@@ -80,8 +119,17 @@ class PdfTableComponent {
           pw.Widget cellWidget;
           final json = cellContent.rawJson;
           if (json.containsKey('type')) {
-            cellWidget = buildRawChild(
-                Map<String, dynamic>.from(json), defaultUnit, imageCache);
+            final childMap = Map<String, dynamic>.from(json);
+            if (buildRawChildWithContext != null) {
+              cellWidget = buildRawChildWithContext(
+                childMap,
+                defaultUnit,
+                imageCache,
+                contextData: effectiveContext,
+              );
+            } else {
+              cellWidget = buildRawChild(childMap, defaultUnit, imageCache);
+            }
           } else {
             cellWidget = pw.Text(
               json['value']?.toString() ?? '',
@@ -109,14 +157,20 @@ class PdfTableComponent {
           (model.headerBgColor != null ? PdfColors.white : PdfColors.black);
       if (model.header.first is List) {
         for (final row in model.header) {
-          tableRows.add(buildRow(row as List<PdfTableColumnModel>,
-              bgColor: model.headerBgColor,
-              textColor: textColor,
-              repeat: true));
+          tableRows.add(buildRow(
+            row as List<PdfTableColumnModel>,
+            bgColor: model.headerBgColor,
+            textColor: textColor,
+            repeat: true,
+          ));
         }
       } else {
-        tableRows.add(buildRow(model.header.cast<PdfTableColumnModel>(),
-            bgColor: model.headerBgColor, textColor: textColor, repeat: true));
+        tableRows.add(buildRow(
+          model.header.cast<PdfTableColumnModel>(),
+          bgColor: model.headerBgColor,
+          textColor: textColor,
+          repeat: true,
+        ));
       }
     }
 
@@ -127,16 +181,43 @@ class PdfTableComponent {
         // Dynamic data-driven rows
         final template = model.body.first is List
             ? model.body.first as List<PdfTableColumnModel>
-            : model.body.cast<PdfTableColumnModel>();
-        int rowIndex = 0;
-        for (final rawRow in model.data) {
+            : (model.body.first is PdfTableStaticRowModel
+                ? (model.body.first as PdfTableStaticRowModel).cells
+                : model.body.cast<PdfTableColumnModel>());
+
+        final filteredRows = <Map<dynamic, dynamic>>[];
+        for (var i = 0; i < model.data.length; i++) {
+          final rawRow = model.data[i];
           if (rawRow is! Map) continue;
-          final context = <String, dynamic>{
-            'item': rawRow,
-            'data': rawRow,
-            'index': rowIndex,
-            'no': rowIndex + 1,
-          };
+          if (model.filter != null) {
+            final checkCtx = PdfDataUtils.buildItemContext(
+              rootContext,
+              rawRow,
+              i,
+              includeDataAlias: true,
+            );
+            if (!PdfVisibilityUtils.isVisible(model.filter, checkCtx)) {
+              continue;
+            }
+          }
+          filteredRows.add(rawRow);
+        }
+
+        final finalRows = PdfDataUtils.applyUniqueBy(
+          filteredRows,
+          uniqueBy: model.uniqueBy,
+          preferNonEmpty: model.preferNonEmpty,
+        );
+
+        int rowIndex = 0;
+        for (final rawRow in finalRows) {
+          if (rawRow is! Map) continue;
+          final context = PdfDataUtils.buildItemContext(
+            rootContext,
+            rawRow,
+            rowIndex,
+            includeDataAlias: true,
+          );
           tableRows.add(buildRow(template, rowContext: context));
           rowIndex++;
         }
@@ -148,7 +229,14 @@ class PdfTableComponent {
         // raw `{{item.*}}` / `{{data.*}}` placeholders into the PDF.
       } else {
         // Static rows
-        if (model.body.first is List) {
+        if (model.body.first is PdfTableStaticRowModel) {
+          for (final row in model.body.whereType<PdfTableStaticRowModel>()) {
+            if (!PdfVisibilityUtils.isVisible(row.visibleIf, rootContext)) {
+              continue;
+            }
+            tableRows.add(buildRow(row.cells));
+          }
+        } else if (model.body.first is List) {
           for (final row in model.body) {
             tableRows.add(buildRow(row as List<PdfTableColumnModel>));
           }
@@ -170,6 +258,7 @@ class PdfTableComponent {
     }
 
     final tableWidget = pw.Table(
+      tableWidth: hasExplicitWidth ? pw.TableWidth.min : pw.TableWidth.max,
       columnWidths: columnWidths,
       border: pw.TableBorder.all(color: PdfColors.grey, width: 0.5),
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.full,
@@ -183,6 +272,7 @@ class PdfTableComponent {
         children: [
           if (tableRows.isNotEmpty) tableWidget,
           pw.Container(
+            width: hasExplicitWidth ? model.widthPt : null,
             padding: cellPadding,
             decoration: pw.BoxDecoration(
               border: pw.Border(
@@ -249,7 +339,9 @@ class PdfTableComponent {
     }
 
     for (final item in body) {
-      if (item is List) {
+      if (item is PdfTableStaticRowModel) {
+        if (_bodyContainsPlaceholders(item.cells)) return true;
+      } else if (item is List) {
         if (_bodyContainsPlaceholders(item)) return true;
       } else if (item is PdfTableColumnModel) {
         if (containsInJson(item.content.rawJson)) return true;

@@ -1,7 +1,9 @@
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/pdf_grid_model.dart';
+import '../utils/pdf_data_utils.dart';
 import '../utils/pdf_interpolation_utils.dart';
+import '../utils/pdf_visibility_utils.dart';
 
 /// Signature for building a single raw PDF component with context.
 typedef PdfRawChildBuilder = pw.Widget Function(
@@ -39,24 +41,39 @@ class PdfGridComponent {
       return const [];
     }
 
-    final cards = <pw.Widget>[];
+    final filteredItems = <dynamic>[];
     for (var i = 0; i < model.data.length; i++) {
       final rawItem = model.data[i];
-      final itemContext = <String, dynamic>{
-        ...rootContext,
-        'item': rawItem,
-        'index': i,
-        'no': i + 1,
-      };
-      if (rawItem is Map) {
-        // Also expose flat item keys only if not clobbering root `data`/`sources`.
-        for (final entry in rawItem.entries) {
-          final k = entry.key.toString();
-          if (k != 'data' && k != 'sources' && k != 'item') {
-            itemContext.putIfAbsent(k, () => entry.value);
-          }
-        }
+      final itemContext = PdfDataUtils.buildItemContext(rootContext, rawItem, i);
+      if (model.filter != null &&
+          !PdfVisibilityUtils.isVisible(model.filter, itemContext)) {
+        continue;
       }
+      final templateVisibleIf = model.itemTemplate!['visible_if'];
+      if (templateVisibleIf != null &&
+          !PdfVisibilityUtils.isVisible(templateVisibleIf, itemContext)) {
+        continue;
+      }
+      filteredItems.add(rawItem);
+    }
+
+    var items = PdfDataUtils.applyUniqueBy(
+      filteredItems,
+      uniqueBy: model.uniqueBy,
+      preferNonEmpty: model.preferNonEmpty,
+    );
+    if (model.limit != null && items.length > model.limit!) {
+      items = items.sublist(0, model.limit!);
+    }
+
+    if (items.isEmpty) {
+      return buildEmptyState(model.emptyText);
+    }
+
+    final cards = <pw.Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      final rawItem = items[i];
+      final itemContext = PdfDataUtils.buildItemContext(rootContext, rawItem, i);
 
       final interpolated = PdfInterpolationUtils.interpolateJson(
         model.itemTemplate!,
@@ -80,6 +97,7 @@ class PdfGridComponent {
       rowGapPt: model.rowGapPt,
       columnGapPt: model.columnGapPt,
       keepTogether: model.keepTogether,
+      stretchIncompleteRow: model.stretchIncompleteRow,
     );
   }
 
@@ -114,6 +132,7 @@ class PdfGridComponent {
     required double rowGapPt,
     required double columnGapPt,
     required bool keepTogether,
+    bool stretchIncompleteRow = false,
   }) {
     if (cards.isEmpty) return const [];
     final safeColumns = columns < 1 ? 1 : columns;
@@ -123,8 +142,12 @@ class PdfGridComponent {
       final rowChildren = <pw.Widget>[];
       final columnWidths = <int, pw.TableColumnWidth>{};
       int tableColIndex = 0;
+      final remaining = cards.length - start;
+      final colsInRow = (stretchIncompleteRow && remaining < safeColumns)
+          ? remaining
+          : safeColumns;
 
-      for (var col = 0; col < safeColumns; col++) {
+      for (var col = 0; col < colsInRow; col++) {
         if (col > 0 && columnGapPt > 0) {
           columnWidths[tableColIndex] = pw.FixedColumnWidth(columnGapPt);
           rowChildren.add(pw.SizedBox(width: columnGapPt));

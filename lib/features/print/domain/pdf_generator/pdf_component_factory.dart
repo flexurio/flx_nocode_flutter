@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_grid_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_signature_block_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_table_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/utils/pdf_unit_utils.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/utils/pdf_visibility_utils.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -88,6 +90,26 @@ class PdfComponentFactory {
       return _applyFlowMargin(widgets, marginPadding);
     }
 
+    if (type == 'column' &&
+        comp['paginate'] == true &&
+        comp['width'] == null &&
+        comp['height'] == null) {
+      final childrenJson = comp['children'] as List<dynamic>? ?? const [];
+      final widgets = <pw.Widget>[];
+      for (final c in childrenJson) {
+        if (c is! Map) continue;
+        widgets.addAll(
+          buildFlowComponents(
+            Map<String, dynamic>.from(c),
+            defaultUnit,
+            imageCache,
+            contextData: contextData,
+          ),
+        );
+      }
+      return _applyFlowMargin(widgets, marginPadding);
+    }
+
     pw.Widget widget = buildRawComponent(
       comp,
       defaultUnit,
@@ -159,7 +181,7 @@ class PdfComponentFactory {
           } catch (_) {}
         }
         widget = pw.Text(
-          comp['value']?.toString() ?? '',
+          _resolveTextValue(comp, contextData),
           textAlign: _parseTextAlign(comp['align']?.toString()),
           softWrap: comp['soft_wrap'] is bool ? comp['soft_wrap'] as bool : null,
           maxLines: comp['max_lines'] is int ? comp['max_lines'] as int : null,
@@ -248,6 +270,7 @@ class PdfComponentFactory {
         }
         break;
       case 'table':
+        final useRowContext = comp['row_context'] == true;
         widget = PdfTableComponent.build(
           comp,
           defaultUnit,
@@ -258,6 +281,16 @@ class PdfComponentFactory {
             cache,
             contextData: contextData,
           ),
+          buildRawChildWithContext: useRowContext
+              ? (c, u, cache, {Map<String, dynamic>? contextData}) =>
+                  buildRawComponent(
+                    c,
+                    u,
+                    cache,
+                    contextData: contextData ?? const {},
+                  )
+              : null,
+          rootContext: useRowContext ? contextData : const {},
         );
         break;
       case 'grid':
@@ -390,12 +423,75 @@ class PdfComponentFactory {
           type != 'barcode' &&
           type != 'shape' &&
           type != 'image' &&
-          type != 'container') {
+          type != 'container' &&
+          !(type == 'table' && height == null && comp['paginate'] == true)) {
         widget = pw.SizedBox(width: width, height: height, child: widget);
       }
     }
 
     return widget;
+  }
+
+  static String _resolveTextValue(
+    Map<String, dynamic> comp,
+    Map<String, dynamic> contextData,
+  ) {
+    var text = comp['value']?.toString() ?? '';
+    final trimmed = text.trim();
+
+    final lookup = comp['lookup'];
+    if (lookup is Map && trimmed.isNotEmpty) {
+      final sourceKey = lookup['source']?.toString().trim() ?? '';
+      final matchField = lookup['match_field']?.toString().trim() ?? 'id';
+      final displayField = lookup['display_field']?.toString().trim() ?? 'name';
+      final prefix = lookup['prefix']?.toString() ?? '';
+      final suffix = lookup['suffix']?.toString() ?? '';
+
+      final sources = contextData['sources'];
+      final sourceList =
+          (sources is Map && sourceKey.isNotEmpty) ? sources[sourceKey] : null;
+      var resolved = trimmed;
+      if (sourceList is List) {
+        for (final entry in sourceList) {
+          if (entry is! Map) continue;
+          final candidate = entry[matchField]?.toString().trim();
+          if (candidate == trimmed) {
+            final display = entry[displayField]?.toString().trim();
+            if (display != null &&
+                display.isNotEmpty &&
+                display.toLowerCase() != 'null') {
+              resolved = display;
+            }
+            break;
+          }
+        }
+      }
+      text = '$prefix$resolved$suffix';
+    }
+
+    final dateFormat = comp['date_format']?.toString().trim();
+    if (dateFormat != null && dateFormat.isNotEmpty && text.trim().isNotEmpty) {
+      final parsed = DateTime.tryParse(text.trim());
+      if (parsed != null) {
+        try {
+          // Preserve literal calendar/clock components from backend string
+          // without timezone offset shifting across midnight.
+          final wallTime = DateTime(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+          );
+          text = DateFormat(dateFormat).format(wallTime);
+        } catch (e) {
+          debugPrint('PDF date_format "$dateFormat" warning: $e');
+        }
+      }
+    }
+
+    return text;
   }
 
   static pw.TextAlign? _parseTextAlign(String? align) {
