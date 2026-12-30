@@ -118,6 +118,19 @@ void main() {
           (legacyText as pw.Text).text.toPlainText(),
           '2026-12-28T19:45:00Z',
         );
+
+        // Shared helpers in PdfDataUtils work independently of grid/table
+        final rowCtx = PdfDataUtils.buildItemContext(
+          {'header_key': 'H1', 'data': 'root_data'},
+          {'dic': 'QA'},
+          0,
+          includeDataAlias: true,
+        );
+        expect(rowCtx['header_key'], 'H1');
+        expect(rowCtx['item'], {'dic': 'QA'});
+        expect(rowCtx['data'], {'dic': 'QA'});
+        expect(rowCtx['dic'], 'QA');
+        expect(rowCtx['no'], 1);
       },
     );
 
@@ -259,8 +272,9 @@ void main() {
           'spv_qa_completion_change_control_notes': 'note from header',
           'title_qrm': null,
         };
-        final json = <String, dynamic>{
+        final jsonWithOptIn = <String, dynamic>{
           'type': 'table',
+          'backfill_single_row': true,
           'http_data': {
             'method': 'GET',
             'url': 'https://example.com/vw_print_change_controls?limit=1',
@@ -268,7 +282,7 @@ void main() {
         };
 
         await PdfDataUtils.fetchAllHttpData(
-          json,
+          jsonWithOptIn,
           contextData,
           executor: _FakeExecutor({
             'vw_print_change_controls': HttpRequestResult.success(
@@ -297,6 +311,31 @@ void main() {
         );
         expect(contextData['data'], isA<List>());
         expect((contextData['data'] as List).length, 1);
+
+        // Without `backfill_single_row: true`, single-row detail queries do NOT leak fields to top-level contextData
+        final isolatedContext = <String, dynamic>{'id': 'PCC/01/2612/025'};
+        final jsonDefault = <String, dynamic>{
+          'type': 'table',
+          'http_data': {
+            'method': 'GET',
+            'url': 'https://example.com/details?limit=1',
+          },
+        };
+        await PdfDataUtils.fetchAllHttpData(
+          jsonDefault,
+          isolatedContext,
+          executor: _FakeExecutor({
+            'details': HttpRequestResult.success(
+              statusCode: 200,
+              data: {
+                'data': [
+                  {'leaked_field': 'should_not_leak'},
+                ],
+              },
+            ),
+          }),
+        );
+        expect(isolatedContext.containsKey('leaked_field'), isFalse);
       },
     );
 

@@ -1,10 +1,17 @@
-import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_grid_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/models/pdf_component_model.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/pdf_table_model.dart';
+import '../utils/pdf_data_utils.dart';
 import '../utils/pdf_interpolation_utils.dart';
 import '../utils/pdf_visibility_utils.dart';
+
+typedef PdfTableChildBuilder = pw.Widget Function(
+  Map<String, dynamic> comp,
+  String defaultUnit,
+  Map<String, pw.ImageProvider> imageCache, {
+  Map<String, dynamic>? contextData,
+});
 
 class PdfTableComponent {
   static pw.Widget build(
@@ -13,7 +20,7 @@ class PdfTableComponent {
     Map<String, pw.ImageProvider> imageCache,
     Function(Map<String, dynamic>, String, Map<String, pw.ImageProvider>)
         buildRawChild, {
-    PdfRawChildBuilder? buildRawChildWithContext,
+    PdfTableChildBuilder? buildRawChildWithContext,
     Map<String, dynamic> rootContext = const {},
   }) {
     final model = PdfTableModel.fromJson(comp, defaultUnit);
@@ -37,7 +44,9 @@ class PdfTableComponent {
       }
     }
 
-    final hasExplicitWidth = model.widthPt != null && model.widthPt! > 0;
+    final hasExplicitWidth = comp['paginate'] == true &&
+        model.widthPt != null &&
+        model.widthPt! > 0;
     if (refConfigs != null && refConfigs.isNotEmpty) {
       if (hasExplicitWidth) {
         double totalFlex = 0;
@@ -181,7 +190,12 @@ class PdfTableComponent {
           final rawRow = model.data[i];
           if (rawRow is! Map) continue;
           if (model.filter != null) {
-            final checkCtx = _buildRowContext(rootContext, rawRow, i);
+            final checkCtx = PdfDataUtils.buildItemContext(
+              rootContext,
+              rawRow,
+              i,
+              includeDataAlias: true,
+            );
             if (!PdfVisibilityUtils.isVisible(model.filter, checkCtx)) {
               continue;
             }
@@ -189,7 +203,7 @@ class PdfTableComponent {
           filteredRows.add(rawRow);
         }
 
-        final finalRows = PdfGridComponent.applyUniqueBy(
+        final finalRows = PdfDataUtils.applyUniqueBy(
           filteredRows,
           uniqueBy: model.uniqueBy,
           preferNonEmpty: model.preferNonEmpty,
@@ -198,7 +212,12 @@ class PdfTableComponent {
         int rowIndex = 0;
         for (final rawRow in finalRows) {
           if (rawRow is! Map) continue;
-          final context = _buildRowContext(rootContext, rawRow, rowIndex);
+          final context = PdfDataUtils.buildItemContext(
+            rootContext,
+            rawRow,
+            rowIndex,
+            includeDataAlias: true,
+          );
           tableRows.add(buildRow(template, rowContext: context));
           rowIndex++;
         }
@@ -280,27 +299,6 @@ class PdfTableComponent {
     }
 
     return tableWidget;
-  }
-
-  static Map<String, dynamic> _buildRowContext(
-    Map<String, dynamic> rootContext,
-    Map<dynamic, dynamic> rawRow,
-    int rowIndex,
-  ) {
-    final context = <String, dynamic>{
-      ...rootContext,
-      'item': rawRow,
-      'data': rawRow,
-      'index': rowIndex,
-      'no': rowIndex + 1,
-    };
-    for (final entry in rawRow.entries) {
-      final k = entry.key.toString();
-      if (k != 'data' && k != 'sources' && k != 'item') {
-        context.putIfAbsent(k, () => entry.value);
-      }
-    }
-    return context;
   }
 
   static pw.Alignment _parseAlignment(String? align) {

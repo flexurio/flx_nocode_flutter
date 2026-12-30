@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_grid_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_signature_block_component.dart';
 import 'package:flx_nocode_flutter/features/print/domain/pdf_generator/components/pdf_table_component.dart';
@@ -89,7 +90,10 @@ class PdfComponentFactory {
       return _applyFlowMargin(widgets, marginPadding);
     }
 
-    if (type == 'column' && comp['width'] == null && comp['height'] == null) {
+    if (type == 'column' &&
+        comp['paginate'] == true &&
+        comp['width'] == null &&
+        comp['height'] == null) {
       final childrenJson = comp['children'] as List<dynamic>? ?? const [];
       final widgets = <pw.Widget>[];
       for (final c in childrenJson) {
@@ -114,7 +118,7 @@ class PdfComponentFactory {
     );
 
     if (marginPadding != null && type != 'container') {
-      return _applyFlowMargin([widget], marginPadding);
+      widget = pw.Padding(padding: marginPadding, child: widget);
     }
 
     return [widget];
@@ -125,6 +129,9 @@ class PdfComponentFactory {
     pw.EdgeInsetsGeometry? margin,
   ) {
     if (widgets.isEmpty || margin == null) return widgets;
+    if (widgets.length == 1) {
+      return [pw.Padding(padding: margin, child: widgets.first)];
+    }
     final resolved = margin.resolve(pw.TextDirection.ltr);
     return [
       if (resolved.top > 0) pw.SizedBox(height: resolved.top),
@@ -263,6 +270,7 @@ class PdfComponentFactory {
         }
         break;
       case 'table':
+        final useRowContext = comp['row_context'] == true;
         widget = PdfTableComponent.build(
           comp,
           defaultUnit,
@@ -273,15 +281,16 @@ class PdfComponentFactory {
             cache,
             contextData: contextData,
           ),
-          buildRawChildWithContext:
-              (c, u, cache, {Map<String, dynamic>? contextData}) =>
+          buildRawChildWithContext: useRowContext
+              ? (c, u, cache, {Map<String, dynamic>? contextData}) =>
                   buildRawComponent(
-            c,
-            u,
-            cache,
-            contextData: contextData ?? const {},
-          ),
-          rootContext: contextData,
+                    c,
+                    u,
+                    cache,
+                    contextData: contextData ?? const {},
+                  )
+              : null,
+          rootContext: useRowContext ? contextData : const {},
         );
         break;
       case 'grid':
@@ -415,7 +424,7 @@ class PdfComponentFactory {
           type != 'shape' &&
           type != 'image' &&
           type != 'container' &&
-          !(type == 'table' && height == null)) {
+          !(type == 'table' && height == null && comp['paginate'] == true)) {
         widget = pw.SizedBox(width: width, height: height, child: widget);
       }
     }
@@ -476,7 +485,9 @@ class PdfComponentFactory {
             parsed.second,
           );
           text = DateFormat(dateFormat).format(wallTime);
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('PDF date_format "$dateFormat" warning: $e');
+        }
       }
     }
 

@@ -112,8 +112,11 @@ class PdfDataUtils {
                 contextData['data'] = dataList;
                 // Also inject into the component itself so it can be used for dynamic rows
                 json['data'] = dataList;
-                // Non-destructively backfill missing/null top-level fields from a single-row header query
-                if (dataList.length == 1 && dataList.first is Map) {
+                // Opt-in: non-destructively backfill missing/null top-level fields
+                // from a single-row header query when `backfill_single_row: true` is set.
+                if (json['backfill_single_row'] == true &&
+                    dataList.length == 1 &&
+                    dataList.first is Map) {
                   for (final entry in (dataList.first as Map).entries) {
                     final k = entry.key.toString();
                     if (k == 'data' || k == 'sources') continue;
@@ -147,6 +150,92 @@ class PdfDataUtils {
         await fetchAllHttpData(value, contextData, executor: executor);
       }
     }
+  }
+
+  /// Builds a per-item/per-row interpolation and visibility context merged
+  /// with [rootContext], preserving root `data`/`sources` unless
+  /// [includeDataAlias] is `true` (used by dynamic `table` rows for `{{data.*}}`).
+  static Map<String, dynamic> buildItemContext(
+    Map<String, dynamic> rootContext,
+    dynamic rawItem,
+    int index, {
+    bool includeDataAlias = false,
+  }) {
+    final itemContext = <String, dynamic>{
+      ...rootContext,
+      'item': rawItem,
+      if (includeDataAlias) 'data': rawItem,
+      'index': index,
+      'no': index + 1,
+    };
+    if (rawItem is Map) {
+      for (final entry in rawItem.entries) {
+        final k = entry.key.toString();
+        if (k != 'data' && k != 'sources' && k != 'item') {
+          itemContext.putIfAbsent(k, () => entry.value);
+        }
+      }
+    }
+    return itemContext;
+  }
+
+  /// Deduplicates [items] by [uniqueBy] key while preserving first-seen order.
+  ///
+  /// When [preferNonEmpty] (comma-separated field names) is provided, among
+  /// rows sharing the same key, keeps the row with the highest count of
+  /// non-empty, non-`"null"` fields.
+  static List<dynamic> applyUniqueBy(
+    List<dynamic> items, {
+    String? uniqueBy,
+    String? preferNonEmpty,
+  }) {
+    if (uniqueBy == null || uniqueBy.trim().isEmpty) return items;
+    final keyField = uniqueBy.trim();
+    final prefFields = (preferNonEmpty ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    int scoreRow(dynamic row) {
+      if (row is! Map || prefFields.isEmpty) return 0;
+      var score = 0;
+      for (final f in prefFields) {
+        final v = row[f];
+        if (v != null) {
+          final s = v.toString().trim();
+          if (s.isNotEmpty && s.toLowerCase() != 'null') {
+            score++;
+          }
+        }
+      }
+      return score;
+    }
+
+    final order = <String>[];
+    final byKey = <String, dynamic>{};
+    final passthrough = <dynamic>[];
+
+    for (final item in items) {
+      if (item is! Map) {
+        passthrough.add(item);
+        continue;
+      }
+      final rawKey = item[keyField]?.toString().trim() ?? '';
+      if (rawKey.isEmpty) {
+        passthrough.add(item);
+        continue;
+      }
+      if (!byKey.containsKey(rawKey)) {
+        order.add(rawKey);
+        byKey[rawKey] = item;
+      } else if (prefFields.isNotEmpty &&
+          scoreRow(item) > scoreRow(byKey[rawKey])) {
+        byKey[rawKey] = item;
+      }
+    }
+
+    return [...order.map((k) => byKey[k]), ...passthrough];
   }
 
   static void extractImageUrls(dynamic json, Set<String> urls) {
